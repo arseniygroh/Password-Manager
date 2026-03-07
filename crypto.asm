@@ -24,6 +24,7 @@ start:
     int 10h
 
     call encrypt_data
+    call decrypt_data
     jmp @finish
 
     encrypt_data proc
@@ -63,6 +64,11 @@ start:
             pop ax
             ret
     encrypt_data endp
+
+    decrypt_data proc
+        call encrypt_data
+        ret
+    decrypt_data endp
 
     display_pas proc
         push ax
