@@ -58,25 +58,162 @@ start:
     call draw_reveal
     call draw_status
 
-   
+    ; === Lines === 
+    ; horizontal
+    mov di, (START_ROW * 80 + 0) * 2
+    mov ax, 07C4h
+    mov cx, 80
+
+@draw_hline1:
+    mov es:[di], ax
+    add di, 2
+    loop @draw_hline1
+
+    mov di, (22 * 80 + 0) * 2
+    mov ax, 07C4h
+    mov cx, 80
+
+@draw_hline2:
+    mov es:[di], ax
+    add di, 2
+    loop @draw_hline2
+
+    ; vertical
+    mov cx, 10
+    mov di, (3 * 80 + 31) * 2
+    mov ax, 07B3h
+
+@draw_vline:
+    mov es:[di], ax
+    mov es:[di + (55-31)*2], ax
+    add di, 160
+    loop @draw_vline
+
+    ; T
+    mov cx, 1
+    mov di, (START_ROW * 80 + 31) * 2
+    mov ax, 07C2h
+
+@draw_T:
+    mov es:[di], ax
+    mov es:[di + (55-31)*2], ax
+    add di, 160
+    loop @draw_T
+
+    mov ah, 00h
+    int 16h
+
+    xor di, di
+    mov cx, 80 * 25
+    mov ax, 0720h
+
+@cls_end:
+    mov es:[di], ax
+    add di, 2
+    loop @cls_end
+
     mov ax, 4C00h
     int 21h
 
 ;=== Procedures ===
+print_vram proc
+    push si
+    push di
+
+  next_char:
+    lodsb
+    cmp al, 0
+    je exit
+    mov es:[di], ax
+    add di, 2
+    jmp next_char
+
+  exit:
+    pop di
+    pop si
+    ret
+print_vram endp
 
 draw_header PROC
+    ; Header
+    mov di, (HEADER_ROW * 80 + 0) * 2
+    mov si, offset header1
+    mov ah, HEADER_ATTRIBUTE
+    call print_vram
+
+    mov di, (HEADER_ROW * 80 + 25) * 2
+    mov si, offset header2
+    mov ah, HEADER2_ATTRIBUTE
+    call print_vram
+
+    mov di, (HEADER_ROW * 80 + 56) * 2
+    mov si, offset header3
+    mov ah, HEADER3_ATTRIBUTE
+    call print_vram
+
     ret
 draw_header ENDP
 
 draw_list PROC
+    ; === Fields ===
+    mov di, (LABELS_ROW * 80 + 0) * 2
+    mov si, offset fields
+    mov ah, LABELS_ATTRIBUTE
+    mov cx, 80
+
+@labels:
+    lodsb
+    mov es:[di], ax
+    add di, 2
+    loop @labels
+
+    ; === List ===
+    mov di, ((START_ROW + 1) * 80 + 2) * 2
+    mov si, offset sample_site
+    mov ah, SITE_ATTRIBUTE
+    call print_vram
+
+    mov di, ((START_ROW + 1) * 80 + 32) * 2
+    mov si, offset sample_login
+    mov ah, LOGIN_ATTRIBUTE
+    call print_vram
+
+    mov di, ((START_ROW + 1) * 80 + 56) * 2
+    mov si, offset sample_pass
+    mov ah, REVEAL_ATTRIBUTE
+    call print_vram
+
     ret
 draw_list ENDP
 
 draw_reveal PROC
+    ; === Reveal ===
+    mov di, (REVEAL_ROW * 80 + 0) * 2
+    mov si, offset reveal_line
+    mov ah, REVEAL_ATTRIBUTE
+    mov cx, 80
+
+@reveal:
+    lodsb
+    mov es:[di], ax
+    add di, 2
+    loop @reveal
+
     ret
 draw_reveal ENDP
 
 draw_status PROC
+    ; === Status ===
+    mov di, (STATUS_ROW * 80 + 0) * 2
+    mov si, offset status_msg
+    mov ah, STATUS_ATTRIBUTE
+    mov cx, 80
+
+@status:
+    lodsb
+    mov es:[di], ax
+    add di, 2
+    loop @status
     ret
 draw_status ENDP
 
