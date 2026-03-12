@@ -6,9 +6,14 @@ pas db 'qwerty123', 0
 master_pas db 'master'
 master_len EQU $ - master_pas
 
+EXTRN entries:BYTE
+EXTRN master_pw:BYTE
+EXTRN pw_len:WORD
 
 .CODE
 start:
+    PUBLIC encrypt_data
+    PUBLIC decrypt_data
     ; === Your code here ===
     mov ax, @data
     mov ds, ax
