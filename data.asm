@@ -31,11 +31,13 @@ start:
     push offset entry1
     call add_entry
     add sp, 2
+    ; method accepts index of the record you want to delete [0, count - 1]
+    push 0
+    call delete_entry
+    add sp, 2
 
     mov ah, 4Ch
     int 21h
-
-
 
     add_entry proc
         push bp
@@ -81,7 +83,49 @@ start:
     add_entry endp
     
     delete_entry proc
-        ret
+        push bp
+        mov bp, sp  
+        push ax
+        push bx
+        push cx
+        push dx
+        push si
+        push di
+
+        mov bx, [bp + 4]
+        cmp bx, 0
+        jl done 
+        mov cx, count
+        cmp cx, 0
+        je done
+        dec cx
+        cmp bx, cx
+        jg done
+        inc cx
+        mov ax, bx
+        xor cx, cx
+        mov cx, 80 
+        mul cx
+        mov di, offset entries
+        add di, ax
+        delete_loop:
+            cmp cx, 0
+            je end_delete_loop
+            mov ds:[di], 0
+            inc di
+            dec cx
+            jmp delete_loop
+
+        end_delete_loop:
+            dec count
+            pop di
+            pop si
+            pop dx
+            pop cx
+            pop bx
+            pop ax
+            pop bp
+            ret
     delete_entry endp
 
     edit_entry proc
