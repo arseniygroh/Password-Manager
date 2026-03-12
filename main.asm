@@ -8,6 +8,10 @@ Entry STRUC
 Entry ENDS
 
 .DATA
+PUBLIC entries
+PUBLIC count
+PUBLIC master_pw
+PUBLIC pw_len
 
 entries db (80 * 100) dup(0) ; here 80 is entry's size and 100 is a max amount
 
