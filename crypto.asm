@@ -2,16 +2,11 @@
 .STACK 100h
 
 .DATA
-EXTRN entries:BYTE
-EXTRN master_pw:BYTE
-EXTRN pw_len:WORD
+
 
 .CODE
 start:
-    PUBLIC encrypt_data
-    PUBLIC decrypt_data
     ; === Your code here ===
-
     encrypt_data proc
         push ax
         push bx
