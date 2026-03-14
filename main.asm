@@ -8,10 +8,9 @@ Entry STRUC
 Entry ENDS
 
 .DATA
-PUBLIC entries
-PUBLIC count
-PUBLIC master_pw
-PUBLIC pw_len
+
+entry1 Entry<'github.com', 'Arsenii', 'qwerty123'>
+entry2 Entry<'naukma.edu.ua', 'Vlad', 'pas1234'>
 
 entries db (80 * 100) dup(0) ; here 80 is entry's size and 100 is a max amount
 
@@ -27,6 +26,21 @@ start:
     mov ax, 0B800h
     mov es, ax
     xor ax, ax
+
+    push offset entry1
+    call add_entry
+    add sp, 2
+
+    push 0
+    push offset entry2
+    call edit_entry
+    add sp, 4
+
+    push 0
+    call delete_entry
+    add sp, 2
+
+    jmp @finish
     
 
     ; === End of your code ===
