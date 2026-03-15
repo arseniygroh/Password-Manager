@@ -49,7 +49,7 @@ STATUS_ROW  EQU 24  ; Status
     msg_continue     DB 'Press ENTER to continue', 0
     msg_exit         DB 'Press ESC to exit', 0
 
-    mp_records          DB 'RECORDS: encrypted (4-byte header PWM\x1A)', 0
+    mp_records          DB 'Records: encrypted (4-byte header PWM\x1A)', 0
     mp_file             DB 'File: PWMGR.DAT', 0
 
 .CODE
@@ -60,7 +60,13 @@ start:
     mov es, ax
 
 ; Master password window
-    call draw_header_mp
+    call draw_mp_window
+
+    mov ah, 02h
+    mov dh, 12           ; Row
+    mov dl, 15           ; Column
+    int 10h
+    
 ; call get_master_pw
 
     mov ah, 00h
@@ -268,6 +274,94 @@ draw_header_mp PROC
 
     ret
 draw_header_mp ENDP
+
+draw_mp_window proc
+    call draw_header_mp
+    ; Top part of frames
+    mov di, (7 * 80 + 12) * 2
+    mov ah, ATTR_FRAME
+    mov al, 0C9h             ; ╔
+    mov es:[di], ax
+    add di, 2
+
+    mov cx, 67 - 12 - 1
+    mov al, 0CDh             ; ═
+@top:
+    mov es:[di], ax
+    add di, 2
+    loop @top
+
+    mov al, 0BBh             ; ╗
+    mov es:[di], ax
+
+; Sides
+ mov di, (8 * 80 + 12) * 2
+    mov cx, 18 - 7 - 1
+    mov al, 0BAh             ; ║
+@sides:
+    mov es:[di], ax                          ; left
+    mov es:[di + (67 - 12) * 2], ax          ; right
+    add di, 160
+    loop @sides
+
+    mov di, (18 * 80 + 12) * 2
+    mov al, 0C8h             ; ╚
+    mov es:[di], ax
+    add di, 2
+
+    mov cx, 67 - 12 - 1
+    mov al, 0CDh             ; ═
+@bottom:
+    mov es:[di], ax
+    add di, 2
+    loop @bottom
+
+    mov al, 0BCh             ; ╝
+    mov es:[di], ax
+
+    ; Texts
+    ; header
+    mov di, (7 * 80 + 32) * 2
+    mov si, offset msg_master
+    mov ah, 0Eh ; Yellow
+    call print_vram
+
+    ; locked 
+    mov di, (9 * 80 + 34) * 2
+    mov si, offset msg_locked
+    mov ah, ATTR_FRAME
+    call print_vram
+
+    ; prompt
+    mov di, (11 * 80 + 15) * 2
+    mov si, offset msg_prompt
+    mov ah, 07h ; Grey
+    call print_vram
+    
+    ; hints
+    mov di, (15 * 80 + 15) * 2
+    mov si, offset msg_continue
+    mov ah, 08h ; Dark grey
+    call print_vram
+
+    mov di, (16 * 80 + 15) * 2
+    mov si, offset msg_exit
+    mov ah, 08h ; Dark grey
+    call print_vram
+
+    ; info
+    mov di, (20 * 80 + 18) * 2
+    mov si, offset mp_file
+    mov ah, 08h ; Dark grey
+    call print_vram
+
+    mov di, (21 * 80 + 18) * 2
+    mov si, offset mp_records
+    mov ah, 08h ; Dark grey
+    call print_vram
+
+    ret
+    draw_mp_window endp
 
 input_form PROC
 ret
