@@ -11,6 +11,7 @@ SITE_ATTRIBUTE     EQU 0Ah  ; Light-green on black
 LOGIN_ATTRIBUTE    EQU 07h  ; Light-grey on black
 REVEAL_ATTRIBUTE   EQU 08h  ; Grey on black
 STATUS_ATTRIBUTE   EQU 3Fh  ; White on teal
+ATTR_FRAME         EQU 0Bh  ; Teal on black 
     
 HEADER_ROW  EQU 0   ; Header
 LABELS_ROW  EQU 1   ; Names
@@ -36,6 +37,21 @@ STATUS_ROW  EQU 24  ; Status
     sample_login  DB 'ip2345', 0
     sample_pass   DB '********', 0
 
+; master password
+    header_left      DB 'Password Manager v1.0                                   ', 0
+    header_right     DB 'TASM/DOSBox             ', 0
+    bot_left         DB 'XOR Cipher Password Manager                          ', 0
+    bot_right        DB 'NaUKMA CSA 2026               ', 0
+
+    msg_master       DB ' Master Password ', 0
+    msg_locked       DB '[  LOCKED  ]', 0
+    msg_prompt       DB 'Enter master password:', 0
+    msg_continue     DB 'Press ENTER to continue', 0
+    msg_exit         DB 'Press ESC to exit', 0
+
+    mp_records          DB 'RECORDS: encrypted (4-byte header PWM\x1A)', 0
+    mp_file             DB 'File: PWMGR.DAT', 0
+
 .CODE
 start:
     mov ax, @data
@@ -43,34 +59,25 @@ start:
     mov ax, 0B800h
     mov es, ax
 
-    ; === Clear screen ===
-    xor di, di
-    mov cx, 80 * 25
-    mov ax, 0720h
+; Master password window
+    call draw_header_mp
+; call get_master_pw
 
-@cls:
-    mov es:[di], ax
-    add di, 2
-    loop @cls
+    mov ah, 00h
+    int 16h
 
+    call clears
 ; Main window
     call draw_header
     call draw_list
     call draw_reveal
     call draw_status
     call draw_lines_main
-    
+
     mov ah, 00h
     int 16h
 
-    xor di, di
-    mov cx, 80 * 25
-    mov ax, 0720h
-
-@cls_end:
-    mov es:[di], ax
-    add di, 2
-    loop @cls_end
+    call clears
 
     mov ax, 4C00h
     int 21h
@@ -93,6 +100,20 @@ print_vram proc
     pop si
     ret
 print_vram endp
+
+clears PROC
+ ; === Clear screen ===
+    xor di, di
+    mov cx, 80 * 25
+    mov ax, 0720h
+
+@cls:
+    mov es:[di], ax
+    add di, 2
+    loop @cls
+    ret
+
+    clears ENDP
 
 draw_header PROC
     ; Header
@@ -222,8 +243,34 @@ draw_lines_main PROC
 ret
 draw_lines_main ENDP
 
-input_form PROC
+draw_header_mp PROC
+    call clears
+    ; Header
+    mov di, (HEADER_ROW * 80 + 0) * 2
+    mov si, offset header_left
+    mov ah, LABELS_ATTRIBUTE
+    call print_vram
+
+    mov di, (HEADER_ROW * 80 + 56) * 2
+    mov si, offset header_right
+    mov ah, LABELS_ATTRIBUTE
+    call print_vram
+
+    mov di, (STATUS_ROW * 80 + 0) * 2
+    mov si, offset bot_left
+    mov ah, LABELS_ATTRIBUTE
+    call print_vram
+
+    mov di, (STATUS_ROW * 80 + 50) * 2
+    mov si, offset bot_right
+    mov ah, LABELS_ATTRIBUTE
+    call print_vram
+
     ret
+draw_header_mp ENDP
+
+input_form PROC
+ret
 input_form ENDP
 
 get_master_pw PROC
