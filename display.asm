@@ -53,53 +53,13 @@ start:
     add di, 2
     loop @cls
 
+; Main window
     call draw_header
     call draw_list
     call draw_reveal
     call draw_status
-
-    ; === Lines === 
-    ; horizontal
-    mov di, (START_ROW * 80 + 0) * 2
-    mov ax, 07C4h
-    mov cx, 80
-
-@draw_hline1:
-    mov es:[di], ax
-    add di, 2
-    loop @draw_hline1
-
-    mov di, (22 * 80 + 0) * 2
-    mov ax, 07C4h
-    mov cx, 80
-
-@draw_hline2:
-    mov es:[di], ax
-    add di, 2
-    loop @draw_hline2
-
-    ; vertical
-    mov cx, 10
-    mov di, (3 * 80 + 31) * 2
-    mov ax, 07B3h
-
-@draw_vline:
-    mov es:[di], ax
-    mov es:[di + (55-31)*2], ax
-    add di, 160
-    loop @draw_vline
-
-    ; T
-    mov cx, 1
-    mov di, (START_ROW * 80 + 31) * 2
-    mov ax, 07C2h
-
-@draw_T:
-    mov es:[di], ax
-    mov es:[di + (55-31)*2], ax
-    add di, 160
-    loop @draw_T
-
+    call draw_lines_main
+    
     mov ah, 00h
     int 16h
 
@@ -216,6 +176,51 @@ draw_status PROC
     loop @status
     ret
 draw_status ENDP
+
+draw_lines_main PROC
+; horizontal
+    mov di, (START_ROW * 80 + 0) * 2
+    mov ax, 07C4h
+    mov cx, 80
+
+@draw_hline1:
+    mov es:[di], ax
+    add di, 2
+    loop @draw_hline1
+
+    mov di, (22 * 80 + 0) * 2
+    mov ax, 07C4h
+    mov cx, 80
+
+@draw_hline2:
+    mov es:[di], ax
+    add di, 2
+    loop @draw_hline2
+
+    ; vertical
+    mov cx, 10
+    mov di, (3 * 80 + 31) * 2
+    mov ax, 07B3h
+
+@draw_vline:
+    mov es:[di], ax
+    mov es:[di + (55-31)*2], ax
+    add di, 160
+    loop @draw_vline
+
+    ; T
+    mov cx, 1
+    mov di, (START_ROW * 80 + 31) * 2
+    mov ax, 07C2h
+
+@draw_T:
+    mov es:[di], ax
+    mov es:[di + (55-31)*2], ax
+    add di, 160
+    loop @draw_T
+
+ret
+draw_lines_main ENDP
 
 input_form PROC
     ret
