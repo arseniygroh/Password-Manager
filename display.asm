@@ -52,6 +52,8 @@ STATUS_ROW  EQU 24  ; Status
     mp_records          DB 'Records: encrypted (4-byte header PWM\x1A)', 0
     mp_file             DB 'File: PWMGR.DAT', 0
 
+    pass_buffer         DB 20 dup(0)
+
 .CODE
 start:
     mov ax, @data
@@ -61,19 +63,20 @@ start:
 
 ; Master password window
     call draw_mp_window
+    call get_master_pw
 
-    mov ah, 02h
-    mov dh, 12           ; Row
-    mov dl, 15           ; Column
-    int 10h
-    
-; call get_master_pw
-
-    mov ah, 00h
-    int 16h
+    cmp al, 0
+    je @exit_program
 
     call clears
+
 ; Main window
+
+    mov ah, 02h
+    mov dl, 15
+    mov dh, 12
+    mov bh, 0
+    int 10h
     call draw_header
     call draw_list
     call draw_reveal
@@ -83,8 +86,8 @@ start:
     mov ah, 00h
     int 16h
 
+@exit_program:
     call clears
-
     mov ax, 4C00h
     int 21h
 
@@ -108,7 +111,7 @@ print_vram proc
 print_vram endp
 
 clears PROC
- ; === Clear screen ===
+    ; === Clear screen ===
     xor di, di
     mov cx, 80 * 25
     mov ax, 0720h
@@ -205,7 +208,7 @@ draw_status PROC
 draw_status ENDP
 
 draw_lines_main PROC
-; horizontal
+    ; horizontal
     mov di, (START_ROW * 80 + 0) * 2
     mov ax, 07C4h
     mov cx, 80
@@ -368,6 +371,57 @@ ret
 input_form ENDP
 
 get_master_pw PROC
+
+xor cx, cx
+mov di, (12 * 80 + 15) * 2
+mov dl, 15
+
+@pw_loop:
+    mov ah, 02h
+    mov dh, 12
+    mov bh, 0
+    int 10h
+
+    mov ah, 00h
+    int 16h
+
+    cmp al, 0Dh ; Enter
+    je @pw_cont
+    cmp al, 1Bh ; Esc
+    je @pw_exit
+    cmp al, 08h ; Backspace
+    je @read_bs
+
+    cmp cx, 15
+    jge @pw_loop
+    
+    ; save into buffer
+    mov bx, cx
+    mov pass_buffer[bx], al
+    inc cx
+    
+    mov al, '*'
+    mov ah, 0Ah 
+    mov es:[di], ax
+    add di, 2
+    inc dl
+    jmp @pw_loop
+
+@read_bs:
+    jcxz @pw_loop
+    dec cx
+    sub di, 2
+    mov ax, 0720h ; change for space
+    mov es:[di], ax
+    dec dl
+    jmp @pw_loop
+
+@pw_cont:
+    mov al, 1
+    ret
+
+@pw_exit:
+    mov al, 0
     ret
 get_master_pw ENDP
 
