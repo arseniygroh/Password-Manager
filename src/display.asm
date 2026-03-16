@@ -298,7 +298,7 @@ draw_mp_window proc
     mov es:[di], ax
 
 ; Sides
- mov di, (8 * 80 + 12) * 2
+    mov di, (8 * 80 + 12) * 2
     mov cx, 18 - 7 - 1
     mov al, 0BAh             ; ║
 @sides:
@@ -367,14 +367,13 @@ draw_mp_window proc
     draw_mp_window endp
 
 input_form PROC
-ret
+    ret
 input_form ENDP
 
 get_master_pw PROC
-
-xor cx, cx
-mov di, (12 * 80 + 15) * 2
-mov dl, 15
+    xor cx, cx
+    mov di, (12 * 80 + 15) * 2
+    mov dl, 15
 
 @pw_loop:
     mov ah, 02h
