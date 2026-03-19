@@ -11,6 +11,7 @@ Entry ENDS
 
 entry1 Entry<'github.com', 'Arsenii', 'qwerty123'>
 entry2 Entry<'naukma.edu.ua', 'Vlad', 'pas1234'>
+entry3 Entry<'linkedin.com', 'Ihor', 'pas1235'>
 found_count dw 0
 found_entries db 8000 dup(0)
 search_criteria db 32 dup(0)
@@ -35,24 +36,27 @@ start:
     call add_entry
     add sp, 2
 
-    push 0
     push offset entry2
-    call edit_entry
-    add sp, 4
+    call add_entry
+    add sp, 2
 
-    push 0
+    push offset entry3
+    call add_entry
+    add sp, 2
+
+    push 1
     call delete_entry
     add sp, 2
 
-    mov search_criteria[0], 'n'
-    mov search_criteria[1], 'a'
-    mov search_criteria[2], 'u'
-    mov search_criteria[3], 'k'
-    mov search_criteria[4], 'm'
-    mov search_criteria[5], 'a'
-    mov search_criteria_len, 6
+    ;mov search_criteria[0], 'n'
+    ;mov search_criteria[1], 'a'
+    ;mov search_criteria[2], 'u'
+    ;mov search_criteria[3], 'k'
+    ;mov search_criteria[4], 'm'
+    ;mov search_criteria[5], 'a'
+    ;mov search_criteria_len, 6
 
-    call search_entries
+    ;call search_entries
 
     jmp @finish
     

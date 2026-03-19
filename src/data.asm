@@ -71,13 +71,50 @@ delete_entry proc
     mul cx
     mov di, offset entries
     add di, ax
-    delete_loop:
-        cmp cx, 0
+    mov dx, 80
+
+    mov ax, count
+    dec ax
+    cmp bx, ax
+    je simple_delete    
+    jmp setup_copy
+
+    simple_delete:
+        cmp dx, 0
         je end_delete_loop
         mov ds:[di], 0
         inc di
-        dec cx
-        jmp delete_loop
+        dec dx
+        jmp simple_delete
+    
+    setup_copy:
+        mov cx, 80                 
+        mul cx
+        mov dx, 80
+        mov si, offset entries
+        add si, ax
+
+    copy_loop:
+        cmp dx, 0
+        je delete_last
+        mov al, ds:[si]
+        mov ds:[di], al
+        inc di
+        inc si
+        dec dx
+        jmp copy_loop
+
+    delete_last:
+        sub si, 80
+        mov dx, 80
+
+    delete_last_loop:
+        cmp dx, 0
+        je end_delete_loop
+        mov ds:[si], 0
+        inc si
+        dec dx
+        jmp delete_last_loop
 
     end_delete_loop:
         dec count
