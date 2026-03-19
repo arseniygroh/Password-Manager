@@ -17,6 +17,9 @@ found_entries db 8000 dup(0)
 search_criteria db 32 dup(0)
 search_criteria_len dw 0
 
+magic_header db 'PWM', 1Ah
+wrong_pass_msg db 'Error: Invalid password or corrupted file!', 0Dh, 0Ah, '$'
+
 entries db (80 * 100) dup(0) ; here 80 is entry's size and 100 is a max amount
 
 count dw 0 
