@@ -12,6 +12,7 @@ LOGIN_ATTRIBUTE    EQU 07h  ; Light-grey on black
 REVEAL_ATTRIBUTE   EQU 08h  ; Grey on black
 STATUS_ATTRIBUTE   EQU 3Fh  ; White on teal
 ATTR_FRAME         EQU 0Bh  ; Teal on black 
+SELECTED_ATTR      EQU 1Fh  ; White on blue
     
 HEADER_ROW  EQU 0   ; Header
 LABELS_ROW  EQU 1   ; Names
@@ -19,10 +20,12 @@ START_ROW   EQU 2   ; Beginning of list
 REVEAL_ROW  EQU 23  ; Reveal
 STATUS_ROW  EQU 24  ; Status
 
+selected_index  DW 0        ; selected row
+max_records     DW 2        ; number of records
 ; Headers
 ; Row 0 - header
     header1  DB '  Password Manager         ', 0
-    header2  DB '[1 record]                                              ', 0
+    header2  DB '[1 record(-s)]                                              ', 0
     header3  DB 'XOR encrypted           ', 0
 
 ; 1 - fields
@@ -33,9 +36,13 @@ STATUS_ROW  EQU 24  ; Status
     status_msg   DB '  Add   Edit   Del   Search   Reveal   Quit                                      '
 ; 2 - 22 - list 
     ; 0-31 (Site), 32-55 (User), 56-79 (Password)
-    sample_site   DB 'ukma.edu.ua', 0
-    sample_login  DB 'ip2345', 0
-    sample_pass   DB '********', 0
+    sample_site0   DB 'ukma.edu.ua', 0
+    sample_login0  DB 'ip2345', 0
+    sample_pass0   DB '********', 0
+
+    sample_site1   DB 'github.com', 0
+    sample_login1  DB 'student_dev', 0
+    sample_pass1   DB '********', 0
 
 ; master password
     header_left      DB 'Password Manager v1.0                                   ', 0
@@ -68,15 +75,10 @@ start:
     cmp al, 0
     je @exit_program
 
+main_ui_loop:
     call clears
 
 ; Main window
-
-    mov ah, 02h
-    mov dl, 15
-    mov dh, 12
-    mov bh, 0
-    int 10h
     call draw_header
     call draw_list
     call draw_reveal
@@ -86,12 +88,172 @@ start:
     mov ah, 00h
     int 16h
 
+    cmp al, 1Bh         ; Esc -> exit
+    je @exit_program
+
+    cmp ah, 48h         ; up
+    je move_up
+    cmp ah, 50h         ; down 
+    je move_down
+    
+    jmp main_ui_loop
+
+move_up:
+    cmp selected_index, 0
+    je main_ui_loop
+    dec selected_index
+    jmp main_ui_loop
+
+move_down:
+    mov ax, max_records
+    dec ax
+    cmp selected_index, ax
+    je main_ui_loop
+    inc selected_index
+    jmp main_ui_loop
+
 @exit_program:
     call clears
     mov ax, 4C00h
     int 21h
 
 ;=== Procedures ===
+
+; fields
+draw_list PROC
+    mov di, (LABELS_ROW * 80 + 0) * 2
+    mov si, offset fields
+    mov ah, LABELS_ATTRIBUTE
+    mov cx, 80
+
+@draw_fields:
+    lodsb
+    mov es:[di], ax
+    add di, 2
+    loop @draw_fields
+
+    ; draw 0 row
+    mov ax, 0           ; index
+    mov si, offset sample_site0
+    mov bx, offset sample_login0
+    mov dx, offset sample_pass0
+    call draw_single_row
+
+    ; draw 1 row
+    mov ax, 1
+    mov si, offset sample_site1
+    mov bx, offset sample_login1
+    mov dx, offset sample_pass1
+    call draw_single_row
+
+    ret
+draw_list ENDP
+
+draw_single_row PROC
+    push ax     ; AX = index
+    push bx     ; BX = login offset
+    push dx     ; DX = pass offset
+
+    ; temp storage
+    mov bp, ax  
+
+    ; di = (START_ROW + 1 + index) * 160
+    add ax, START_ROW + 1
+    mov cx, 160
+    mul cx
+    mov di, ax
+
+    ; draw background
+    mov ax, [selected_index]
+    cmp bp, ax
+    jne @no_bg_highlight
+    
+    push di                 ; save row beginning address
+    mov ah, SELECTED_ATTR   ; attr
+    mov al, ' '
+    mov cx, 80              ; fill the whole row
+@bg_fill_loop:
+    mov es:[di], ax
+    add di, 2
+    loop @bg_fill_loop
+    pop di                  ; return to begging of row
+@no_bg_highlight:
+
+    pop dx      ; DX = pass
+    pop bx      ; BX = login
+    pop ax      ; AX = index
+
+    ; Site
+    mov ah, SITE_ATTRIBUTE 
+    cmp bp, [selected_index]
+    jne @skip_site_high
+    mov ah, SELECTED_ATTR
+
+@skip_site_high:
+    push di
+    add di, 4               ; 2 column
+    call print_vram_with_attr
+    pop di
+
+    ; Login
+    push di
+    add di, 64              ; 32 column
+    mov si, bx              ; login offset
+    mov ah, LOGIN_ATTRIBUTE
+    cmp bp, [selected_index]
+
+    jne @skip_login_high
+    mov ah, SELECTED_ATTR
+@skip_login_high:
+    call print_vram_with_attr
+    pop di
+
+    ; Password
+    push di
+    add di, 112             ; 56 column
+    mov si, dx              ; pass offset
+    mov ah, REVEAL_ATTRIBUTE
+    cmp bp, [selected_index]
+    jne @skip_pass_high
+    mov ah, SELECTED_ATTR
+@skip_pass_high:
+    call print_vram_with_attr
+    pop di
+
+    ret
+draw_single_row ENDP
+
+; draw_reveal: green on black
+draw_reveal PROC
+    mov di, (REVEAL_ROW * 80 + 0) * 2
+    mov si, offset reveal_line
+    mov ah, REVEAL_ATTRIBUTE
+    mov cx, 80
+
+@reveal_loop:
+    lodsb
+    mov es:[di], ax
+    add di, 2
+    loop @reveal_loop
+
+    ret
+draw_reveal ENDP
+
+; print (si) row with attr
+print_vram_with_attr proc
+    push si
+  @next_cycle:
+    lodsb
+    cmp al, 0
+    je @done_cycle
+    mov es:[di], ax
+    add di, 2
+    jmp @next_cycle
+  @done_cycle:
+    pop si
+    ret
+print_vram_with_attr endp
+
 print_vram proc
     push si
     push di
@@ -121,8 +283,7 @@ clears PROC
     add di, 2
     loop @cls
     ret
-
-    clears ENDP
+clears ENDP
 
 draw_header PROC
     ; Header
@@ -136,6 +297,12 @@ draw_header PROC
     mov ah, HEADER2_ATTRIBUTE
     call print_vram
 
+    mov di, (HEADER_ROW * 80 + 26) * 2
+    mov ax, [max_records]
+    add al, 30h
+    mov ah, HEADER2_ATTRIBUTE
+    mov es:[di], ax 
+
     mov di, (HEADER_ROW * 80 + 56) * 2
     mov si, offset header3
     mov ah, HEADER3_ATTRIBUTE
@@ -143,54 +310,6 @@ draw_header PROC
 
     ret
 draw_header ENDP
-
-draw_list PROC
-    ; === Fields ===
-    mov di, (LABELS_ROW * 80 + 0) * 2
-    mov si, offset fields
-    mov ah, LABELS_ATTRIBUTE
-    mov cx, 80
-
-@labels:
-    lodsb
-    mov es:[di], ax
-    add di, 2
-    loop @labels
-
-    ; === List ===
-    mov di, ((START_ROW + 1) * 80 + 2) * 2
-    mov si, offset sample_site
-    mov ah, SITE_ATTRIBUTE
-    call print_vram
-
-    mov di, ((START_ROW + 1) * 80 + 32) * 2
-    mov si, offset sample_login
-    mov ah, LOGIN_ATTRIBUTE
-    call print_vram
-
-    mov di, ((START_ROW + 1) * 80 + 56) * 2
-    mov si, offset sample_pass
-    mov ah, REVEAL_ATTRIBUTE
-    call print_vram
-
-    ret
-draw_list ENDP
-
-draw_reveal PROC
-    ; === Reveal ===
-    mov di, (REVEAL_ROW * 80 + 0) * 2
-    mov si, offset reveal_line
-    mov ah, REVEAL_ATTRIBUTE
-    mov cx, 80
-
-@reveal:
-    lodsb
-    mov es:[di], ax
-    add di, 2
-    loop @reveal
-
-    ret
-draw_reveal ENDP
 
 draw_status PROC
     ; === Status ===
@@ -204,6 +323,7 @@ draw_status PROC
     mov es:[di], ax
     add di, 2
     loop @status
+
     ret
 draw_status ENDP
 
@@ -249,11 +369,12 @@ draw_lines_main PROC
     add di, 160
     loop @draw_T
 
-ret
+    ret
 draw_lines_main ENDP
 
 draw_header_mp PROC
     call clears
+
     ; Header
     mov di, (HEADER_ROW * 80 + 0) * 2
     mov si, offset header_left
@@ -280,6 +401,7 @@ draw_header_mp ENDP
 
 draw_mp_window proc
     call draw_header_mp
+
     ; Top part of frames
     mov di, (7 * 80 + 12) * 2
     mov ah, ATTR_FRAME
