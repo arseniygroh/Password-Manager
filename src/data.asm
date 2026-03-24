@@ -281,9 +281,136 @@ search_entries proc
 search_entries endp
 
 save_file proc
-    ret
+    push ax
+    push bx
+    push cx
+    push dx
+    push si
+    push di
+
+    xor ax, ax
+    mov ah, 03Ch
+    xor cx, cx 
+    mov dx, offset fileName
+    int 21h
+    jc error_with_creation
+    jmp created_well
+    error_with_creation:
+        mov ah, 09h
+        mov dx, offset fileNotCreatedErrorMsg
+        int 21h
+        pop di
+        pop si
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+        ret
+    
+    created_well:
+    mov [fileHandle], ax
+    mov cx, 4
+    xor di, di
+    xor si, si
+    cmp byte ptr [pw_len], 0
+    je error_noMasterPassword
+    enc_magic_header:
+        cmp si, cx
+        je end_enc_magic_header
+        push cx
+        mov cl, byte ptr [pw_len]
+        mov ax, si
+        div cl
+        xor dh, dh
+        mov dl, ah
+        mov di, dx
+        mov al, magic_header[si]
+        xor al, master_pw[di]
+        mov magic_header[si], al
+        inc si
+        pop cx
+        jmp enc_magic_header
+       
+    end_enc_magic_header:
+    mov ah, 40h
+    mov bx, [fileHandle]
+    mov cx, 4
+    mov dx, offset magic_header
+    int 21h
+    jc error_with_saving
+
+    xor ax, ax
+    mov ax, [count]
+    mov dx, 80
+    mul dx
+    mov cx, ax
+    xor ax, ax
+    mov ah, 40h
+    call encrypt_data
+    mov dx, offset entries
+    int 21h
+    jc error_with_saving
+
+    mov ah, 3Eh
+    int 21h
+    call decrypt_data   
+    mov cx, 4
+    xor di, di
+    xor si, si
+    dec_magic_header:
+        cmp si, cx
+        je finish_saving
+        push cx
+        mov cl, byte ptr [pw_len]
+        mov ax, si
+        div cl
+        xor dh, dh
+        mov dl, ah
+        mov di, dx
+        mov al, magic_header[si]
+        xor al, master_pw[di]
+        mov magic_header[si], al
+        inc si
+        pop cx
+        jmp dec_magic_header
+
+    error_noMasterPassword:
+        mov ah, 09h
+        mov dx, offset noMasterPasError
+        int 21h
+        pop di
+        pop si
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+        ret
+
+    finish_saving:
+        pop di
+        pop si
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+        ret
+
+    error_with_saving:
+        mov ah, 09h
+        mov dx, offset fileSavingErrorMsg
+        int 21h
+        pop di
+        pop si
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+        ret
 save_file endp
 
 load_file proc
+    
+
+
     ret
 load_file endp

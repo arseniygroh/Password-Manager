@@ -18,6 +18,13 @@ search_criteria db 32 dup(0)
 search_criteria_len dw 0
 
 magic_header db 'PWM', 1Ah
+magic_header_buffer db 4 dup(0)
+fileName db 'data.txt', 0
+fileHandle dw 0
+fileSavingErrorMsg db 'Error: cannot save data to file', 0Dh, 0Ah, '$'
+fileNotFoundErrorMsg db 'Error: file does not exit! Starting program with empty array...', 0Dh, 0Ah, '$'
+fileNotCreatedErrorMsg db 'Error: something wrong with file creation, try again', 0Dh, 0Ah, '$'
+noMasterPasError db 'Error: there is no master password provided!', 0Dh, 0Ah, '$'
 wrong_pass_msg db 'Error: Invalid password or corrupted file!', 0Dh, 0Ah, '$'
 
 entries db (80 * 100) dup(0) ; here 80 is entry's size and 100 is a max amount
@@ -60,7 +67,7 @@ start:
     ;mov search_criteria_len, 6
 
     ;call search_entries
-
+    call save_file
     jmp @finish
     
 
