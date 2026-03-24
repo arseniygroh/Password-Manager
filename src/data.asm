@@ -357,7 +357,7 @@ save_file proc
     mov cx, 4
     xor di, di
     xor si, si
-    dec_magic_header:
+    dec_magic_header_save_file:
         cmp si, cx
         je finish_saving
         push cx
@@ -372,7 +372,7 @@ save_file proc
         mov magic_header[si], al
         inc si
         pop cx
-        jmp dec_magic_header
+        jmp dec_magic_header_save_file
 
     error_noMasterPassword:
         mov ah, 09h
@@ -409,8 +409,119 @@ save_file proc
 save_file endp
 
 load_file proc
+    push ax
+    push bx
+    push cx
+    push dx
+    push si
+    push di
+
+    mov ah, 03Dh
+    mov al, 0
+    mov dx, offset fileName
+    int 21h
+    jc error_file_opening
+
+    mov [fileHandle], ax
+    mov ah, 03Fh
+    mov bx, [fileHandle]
+    mov cx, 4
+    mov dx, offset magic_header_buffer
+    int 21h
+    jc error_file_reading
+
+    mov ah, 03Fh
+    mov cx, 8000
+    mov dx, offset entries
+    int 21h
+    jc error_file_reading
+    push ax
+    mov ah, 3Eh
+    int 21h
+
+    mov cx, 4
+    xor di, di
+    xor si, si
+    dec_magic_header_load_file:
+        cmp si, cx
+        je start_compare
+        push cx
+        mov cl, byte ptr [pw_len]
+        mov ax, si
+        div cl
+        xor dh, dh
+        mov dl, ah
+        mov di, dx
+        mov al, magic_header_buffer[si]
+        xor al, master_pw[di]
+        mov magic_header_buffer[si], al
+        inc si
+        pop cx
+        jmp dec_magic_header_load_file
     
+    start_compare:
+        mov cx, 4
+        xor si, si
 
+    compare_loop:
+        cmp cx, 0
+        je end_compare_loop
+        mov al, magic_header_buffer[si]
+        mov ah, magic_header[si]
+        cmp al, ah
+        jne error_wrong_master_pas
+        inc si
+        dec cx
+        jmp compare_loop
+    
+    end_compare_loop:
+        call decrypt_data
+        pop ax
+        mov cx, 80
+        xor dx, dx
+        div cx
+        mov [count], ax
 
+    pop di
+    pop si
+    pop dx
+    pop cx
+    pop bx
+    pop ax
     ret
+
+    error_file_opening:
+        mov ah, 09h
+        mov dx, offset fileNotFoundErrorMsg
+        int 21h
+        pop di
+        pop si
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+        ret
+    error_file_reading:
+        mov ah, 09h
+        mov dx, offset fileReadingErrorMsg
+        int 21h
+        pop di
+        pop si
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+        ret
+    error_wrong_master_pas:
+        pop ax
+        mov ah, 09h
+        mov dx, offset wrong_pass_msg
+        int 21h
+        pop di
+        pop si
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+        ret
 load_file endp
