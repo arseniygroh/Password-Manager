@@ -12,6 +12,7 @@ Entry ENDS
 entry1 Entry<'github.com', 'Arsenii', 'qwerty123'>
 entry2 Entry<'naukma.edu.ua', 'Vlad', 'pas1234'>
 entry3 Entry<'linkedin.com', 'Ihor', 'pas1235'>
+
 found_count dw 0
 found_entries db 8000 dup(0)
 search_criteria db 32 dup(0)
@@ -33,6 +34,66 @@ entries db (80 * 100) dup(0) ; here 80 is entry's size and 100 is a max amount
 count dw 0 
 master_pw db 'wrongPas'
 pw_len dw $ - master_pw
+
+HEADER_ATTRIBUTE   EQU 1Fh  ; White on blue
+HEADER2_ATTRIBUTE  EQU 1Eh  ; Yellow on blue
+HEADER3_ATTRIBUTE  EQU 13h  ; Teal on blue
+LABELS_ATTRIBUTE   EQU 30h  ; Black on teal
+SITE_ATTRIBUTE     EQU 0Ah  ; Light-green on black
+LOGIN_ATTRIBUTE    EQU 07h  ; Light-grey on black
+REVEAL_ATTRIBUTE   EQU 08h  ; Grey on black
+STATUS_ATTRIBUTE   EQU 3Fh  ; White on teal
+ATTR_FRAME         EQU 0Bh  ; Teal on black 
+SELECTED_ATTR      EQU 1Fh  ; White on blue
+    
+HEADER_ROW  EQU 0   ; Header
+LABELS_ROW  EQU 1   ; Names
+START_ROW   EQU 2   ; Beginning of list
+REVEAL_ROW  EQU 23  ; Reveal
+STATUS_ROW  EQU 24  ; Status
+
+selected_index  DW 0        ; selected row
+max_records     DW 2        ; number of records
+
+; Headers
+; Row 0 - header
+    header1  DB '  Password Manager         ', 0
+    header2  DB '[0 record(-s)]                                              ', 0
+    header3  DB 'XOR encrypted           ', 0
+
+; 1 - fields
+    fields       DB '  Site                          Username                Password                 '
+; 23 - reveal
+    reveal_line  DB '  File: PWMGR.DAT             Record size: 80 bytes (32+24+24)                   '
+; 24 - status
+    status_msg   DB '  Add   Edit   Del   Search   Reveal   Quit                                      '
+; 2 - 22 - list 
+    ; 0-31 (Site), 32-55 (User), 56-79 (Password)
+
+sample_site0   DB 'ukma.edu.ua', 0
+    sample_login0  DB 'ip2345', 0
+    sample_pass0   DB '********', 0
+
+    sample_site1   DB 'github.com', 0
+    sample_login1  DB 'student_dev', 0
+    sample_pass1   DB '********', 0
+
+; master password
+    header_left      DB 'Password Manager v1.0                                   ', 0
+    header_right     DB 'TASM/DOSBox             ', 0
+    bot_left         DB 'XOR Cipher Password Manager                          ', 0
+    bot_right        DB 'NaUKMA CSA 2026               ', 0
+
+    msg_master       DB ' Master Password ', 0
+    msg_locked       DB '[  LOCKED  ]', 0
+    msg_prompt       DB 'Enter master password:', 0
+    msg_continue     DB 'Press ENTER to continue', 0
+    msg_exit         DB 'Press ESC to exit', 0
+
+    mp_records          DB 'Records: encrypted (4-byte header PWM\x1A)', 0
+    mp_file             DB 'File: PWMGR.DAT', 0
+
+    pass_buffer         DB 20 dup(0)
 
 .CODE
 start:
@@ -59,6 +120,52 @@ start:
     call delete_entry
     add sp, 2
 
+    call load_file
+    call draw_mp_window
+    call get_master_pw
+
+    cmp al, 0
+    jne @start_main_loop
+    jmp @finish
+
+@start_main_loop:
+main_ui_loop:
+    call clears
+    call draw_header
+    call draw_list
+    call draw_reveal
+    call draw_status
+    call draw_lines_main
+    
+    mov ah, 00h
+    int 16h
+
+    cmp al, 1Bh         ; Esc -> exit
+    jne @not_esc
+    jmp @finish
+
+@not_esc:
+    cmp ah, 48h         ; up
+    je move_up
+    cmp ah, 50h         ; down 
+    je move_down
+    
+    jmp main_ui_loop
+
+move_up:
+    cmp selected_index, 0
+    je main_ui_loop
+    dec selected_index
+    jmp main_ui_loop
+
+move_down:
+    mov ax, max_records
+    dec ax
+    cmp selected_index, ax
+    je main_ui_loop
+    inc selected_index
+    jmp main_ui_loop
+
     ;mov search_criteria[0], 'n'
     ;mov search_criteria[1], 'a'
     ;mov search_criteria[2], 'u'
@@ -68,14 +175,16 @@ start:
     ;mov search_criteria_len, 6
 
     ;call search_entries
-    call load_file
+    ;call load_file
     jmp @finish
-    
 
     INCLUDE data.asm
     INCLUDE crypto.asm
-    ; === End of your code ===
-    @finish:
-        mov ah, 4Ch
-        int 21h
+    INCLUDE display.asm
+
+; === End of your code ===
+@finish:
+    call clears
+    mov ah, 4Ch
+    int 21h
 end start
