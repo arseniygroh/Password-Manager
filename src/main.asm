@@ -32,6 +32,7 @@ wrong_pass_msg db 'Error: Invalid password or corrupted file!', 0Dh, 0Ah, '$'
 entries db (80 * 100) dup(0) ; here 80 is entry's size and 100 is a max amount
 
 count dw 0 
+selected_index  DW 0        ; selected row
 master_pw db 'wrongPas'
 pw_len dw $ - master_pw
 
@@ -52,9 +53,6 @@ START_ROW   EQU 2   ; Beginning of list
 REVEAL_ROW  EQU 23  ; Reveal
 STATUS_ROW  EQU 24  ; Status
 
-selected_index  DW 0        ; selected row
-max_records     DW 2        ; number of records
-
 ; Headers
 ; Row 0 - header
     header1  DB '  Password Manager         ', 0
@@ -68,15 +66,7 @@ max_records     DW 2        ; number of records
 ; 24 - status
     status_msg   DB '  Add   Edit   Del   Search   Reveal   Quit                                      '
 ; 2 - 22 - list 
-    ; 0-31 (Site), 32-55 (User), 56-79 (Password)
-
-sample_site0   DB 'ukma.edu.ua', 0
-    sample_login0  DB 'ip2345', 0
-    sample_pass0   DB '********', 0
-
-    sample_site1   DB 'github.com', 0
-    sample_login1  DB 'student_dev', 0
-    sample_pass1   DB '********', 0
+; 0-31 (Site), 32-55 (User), 56-79 (Password)
 
 ; master password
     header_left      DB 'Password Manager v1.0                                   ', 0
@@ -92,6 +82,8 @@ sample_site0   DB 'ukma.edu.ua', 0
 
     mp_records          DB 'Records: encrypted (4-byte header PWM\x1A)', 0
     mp_file             DB 'File: PWMGR.DAT', 0
+
+    stars_hidden DB '********', 0
 
     pass_buffer         DB 20 dup(0)
 
@@ -159,7 +151,7 @@ move_up:
     jmp main_ui_loop
 
 move_down:
-    mov ax, max_records
+    mov ax, [count]
     dec ax
     cmp selected_index, ax
     je main_ui_loop

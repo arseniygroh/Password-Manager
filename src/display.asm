@@ -13,20 +13,35 @@ draw_list PROC
     add di, 2
     loop @draw_fields
 
-    ; draw 0 row
-    mov ax, 0           ; index
-    mov si, offset sample_site0
-    mov bx, offset sample_login0
-    mov dx, offset sample_pass0
+    ; Check if entries are present
+    mov cx, [count]
+    jcxz @list_done         ; if count = 0, exit
+
+    xor cx, cx              ; cx - index counter
+@entries_loop:
+    push cx
+
+    ; SI = entries + (cx * 80)
+    mov ax, cx
+    mov bl, 80
+    mul bl
+    mov si, offset entries
+    add si, ax              ; begining Entry (siteName)
+
+    ; AX - index, SI - site offset, BX - user offset, DX - password offset
+    mov ax, cx                               ; AX = currrent index
+    mov bx, si
+    add bx, 32                               ; BX = SI + 32 offset to username
+    mov dx, offset stars_hidden              ; DX = stars offset
+
     call draw_single_row
 
-    ; draw 1 row
-    mov ax, 1
-    mov si, offset sample_site1
-    mov bx, offset sample_login1
-    mov dx, offset sample_pass1
-    call draw_single_row
+    pop cx
+    inc cx
+    cmp cx, [count]         ; check if end of list
+    jl @entries_loop
 
+@list_done:
     ret
 draw_list ENDP
 
@@ -179,7 +194,7 @@ draw_header PROC
     call print_vram
 
     mov di, (HEADER_ROW * 80 + 26) * 2
-    mov ax, [max_records]
+    mov ax, [count]
     add al, 30h
     mov ah, HEADER2_ATTRIBUTE
     mov es:[di], ax 
