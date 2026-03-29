@@ -18,6 +18,7 @@ draw_list PROC
     jcxz @list_done         ; if count = 0, exit
 
     xor cx, cx              ; cx - index counter
+
 @entries_loop:
     push cx
 
@@ -32,7 +33,9 @@ draw_list PROC
     mov ax, cx                               ; AX = currrent index
     mov bx, si
     add bx, 32                               ; BX = SI + 32 offset to username
-    mov dx, offset stars_hidden              ; DX = stars offset
+
+    mov dx, si
+    add dx, 56                               ; DX = SI + 56
 
     call draw_single_row
 
@@ -51,7 +54,7 @@ draw_single_row PROC
     push dx     ; DX = pass offset
 
     ; temp storage
-    mov bp, ax  
+    mov bp, ax 
 
     ; di = (START_ROW + 1 + index) * 160
     add ax, START_ROW + 1
@@ -59,20 +62,28 @@ draw_single_row PROC
     mul cx
     mov di, ax
 
-    ; draw background
     mov ax, [selected_index]
     cmp bp, ax
     jne @no_bg_highlight
-    
+
     push di                 ; save row beginning address
     mov ah, SELECTED_ATTR   ; attr
     mov al, ' '
     mov cx, 80              ; fill the whole row
+    
 @bg_fill_loop:
     mov es:[di], ax
     add di, 2
     loop @bg_fill_loop
     pop di                  ; return to begging of row
+
+    push di
+    mov ah, 17h             ; keep blue
+    mov al, 0B3h            ; |
+    mov es:[di + 31*2], ax  ; between site and username
+    mov es:[di + 55*2], ax  ; between username and password
+    pop di
+
 @no_bg_highlight:
 
     pop dx      ; DX = pass
@@ -84,54 +95,136 @@ draw_single_row PROC
     cmp bp, [selected_index]
     jne @skip_site_high
     mov ah, SELECTED_ATTR
-
-@skip_site_high:
+    
+    @skip_site_high:
     push di
     add di, 4               ; 2 column
     call print_vram_with_attr
     pop di
 
-    ; Login
+    ; username
+    mov ah, LOGIN_ATTRIBUTE
+    cmp bp, [selected_index]    ; cmp current with selected
+    jne @skip_login_high
+    mov ah, SELECTED_USER_ATTR ; if same change for blue
+
+@skip_login_high: 
+    push si
     push di
     add di, 64              ; 32 column
     mov si, bx              ; login offset
-    mov ah, LOGIN_ATTRIBUTE
-    cmp bp, [selected_index]
-
-    jne @skip_login_high
-    mov ah, SELECTED_ATTR
-@skip_login_high:
     call print_vram_with_attr
     pop di
+    pop si
 
     ; Password
-    push di
-    add di, 112             ; 56 column
-    mov si, dx              ; pass offset
-    mov ah, REVEAL_ATTRIBUTE
+    mov ah, FILEINFO_ATTRIBUTE
     cmp bp, [selected_index]
     jne @skip_pass_high
     mov ah, SELECTED_ATTR
+
 @skip_pass_high:
+    push si
+    ; check if reveal mode
+    cmp [reveal_mode], 1
+    jne @show_stars
+ 
+    cmp bp, [selected_index]
+    je @show_real_pass
+
+@show_stars:
+    mov si, offset stars_hidden
+    jmp @print_pass
+
+@show_real_pass:
+    mov ah, 1Ah
+    mov si, dx              ; pass offset
+
+@print_pass:
+    push di
+    add di, 112             ; 56 column
     call print_vram_with_attr
     pop di
+    pop si
 
     ret
 draw_single_row ENDP
 
-; draw_reveal: green on black
-draw_reveal PROC
-    mov di, (REVEAL_ROW * 80 + 0) * 2
-    mov si, offset reveal_line
-    mov ah, REVEAL_ATTRIBUTE
+draw_file_info proc
+    mov di, (FILEINFO_ROW * 80 + 0) * 2
+    mov si, offset file_info
+    mov ah, FILEINFO_ATTRIBUTE
     mov cx, 80
 
-@reveal_loop:
+@fileinfo_loop:
     lodsb
     mov es:[di], ax
     add di, 2
-    loop @reveal_loop
+    loop @fileinfo_loop
+    ret
+draw_file_info endp
 
+
+draw_reveal PROC
+    ; clear 22nd and 23rd rows
+    mov ax, 0720h
+    mov di, (22 * 80) * 2
+    mov cx, 80 * 2
+
+@clear_rev:
+    mov es:[di], ax
+    add di, 2
+    loop @clear_rev
+
+    ; offset
+    mov ax, [selected_index]
+    mov bl, 80
+    mul bl
+    mov si, offset entries
+    add si, ax
+
+    ; print "REVEALED: "
+    mov di, (22 * 80 + 2) * 2
+    push si
+    mov si, offset msg_rev_label
+    mov ah, REV_LABEL_ATTR
+    call print_vram_with_attr
+    pop si
+
+    ; print site name
+    mov ah, REV_VALUE_ATTR
+    call print_vram_with_attr
+
+    ; print "/"
+    mov ah, FILEINFO_ATTRIBUTE
+    push si
+    mov si, offset msg_rev_slash
+    call print_vram_with_attr
+    pop si
+
+    ; print username
+    add si, 32
+    mov ah, REV_USER_ATTR
+    call print_vram_with_attr
+
+    ; Print" => "
+    mov ah, FILEINFO_ATTRIBUTE
+    push si
+    mov si, offset msg_rev_arrow
+    call print_vram_with_attr
+    pop si
+
+    ; print password
+    add si, 24
+    mov ah, REV_PASS_ATTR
+    call print_vram_with_attr
+
+    ; print hint "Press any key..."
+    mov di, (23 * 80 + 2) * 2
+    mov si, offset msg_rev_hint
+    mov ah, FILEINFO_ATTRIBUTE
+    call print_vram
+    
     ret
 draw_reveal ENDP
 

@@ -36,22 +36,30 @@ selected_index  DW 0        ; selected row
 master_pw db 'wrongPas'
 pw_len dw $ - master_pw
 
+reveal_mode      DB 0 ; 0 - hidden, 1 - shown
+
 HEADER_ATTRIBUTE   EQU 1Fh  ; White on blue
 HEADER2_ATTRIBUTE  EQU 1Eh  ; Yellow on blue
 HEADER3_ATTRIBUTE  EQU 13h  ; Teal on blue
 LABELS_ATTRIBUTE   EQU 30h  ; Black on teal
 SITE_ATTRIBUTE     EQU 0Ah  ; Light-green on black
 LOGIN_ATTRIBUTE    EQU 07h  ; Light-grey on black
-REVEAL_ATTRIBUTE   EQU 08h  ; Grey on black
+FILEINFO_ATTRIBUTE EQU 08h  ; Grey on black
 STATUS_ATTRIBUTE   EQU 3Fh  ; White on teal
 ATTR_FRAME         EQU 0Bh  ; Teal on black 
 SELECTED_ATTR      EQU 1Fh  ; White on blue
+SELECTED_USER_ATTR EQU 13h  ; Light-blue on blue
+
+REV_LABEL_ATTR   EQU 0Eh  ; yellow
+REV_VALUE_ATTR   EQU 0Fh  ; white
+REV_USER_ATTR    EQU 03h  ; teal
+REV_PASS_ATTR    EQU 0Ah  ; light-green
     
-HEADER_ROW  EQU 0   ; Header
-LABELS_ROW  EQU 1   ; Names
-START_ROW   EQU 2   ; Beginning of list
-REVEAL_ROW  EQU 23  ; Reveal
-STATUS_ROW  EQU 24  ; Status
+HEADER_ROW    EQU 0   ; Header
+LABELS_ROW    EQU 1   ; Names
+START_ROW     EQU 2   ; Beginning of list
+FILEINFO_ROW  EQU 23  ; Reveal
+STATUS_ROW    EQU 24  ; Status
 
 ; Headers
 ; Row 0 - header
@@ -62,7 +70,7 @@ STATUS_ROW  EQU 24  ; Status
 ; 1 - fields
     fields       DB '  Site                          Username                Password                 '
 ; 23 - reveal
-    reveal_line  DB '  File: PWMGR.DAT             Record size: 80 bytes (32+24+24)                   '
+    file_info  DB '  File: PWMGR.DAT             Record size: 80 bytes (32+24+24)                   '
 ; 24 - status
     status_msg   DB '  Add   Edit   Del   Search   Reveal   Quit                                      '
 ; 2 - 22 - list 
@@ -80,10 +88,15 @@ STATUS_ROW  EQU 24  ; Status
     msg_continue     DB 'Press ENTER to continue', 0
     msg_exit         DB 'Press ESC to exit', 0
 
-    mp_records          DB 'Records: encrypted (4-byte header PWM\x1A)', 0
-    mp_file             DB 'File: PWMGR.DAT', 0
+    mp_records       DB 'Records: encrypted (4-byte header PWM\x1A)', 0
+    mp_file          DB 'File: PWMGR.DAT', 0
 
-    stars_hidden DB '********', 0
+    stars_hidden     DB '********', 0
+
+    msg_rev_label    DB 'REVEALED: ', 0
+    msg_rev_slash    DB '  /  ', 0
+    msg_rev_arrow    DB '  =>  ', 0
+    msg_rev_hint     DB 'Press any key to hide password...', 0
 
     pass_buffer         DB 20 dup(0)
 
@@ -124,13 +137,18 @@ start:
 main_ui_loop:
     call clears
     call draw_header
-    call draw_list
-    call draw_reveal
-    call draw_status
     call draw_lines_main
+    call draw_list
+    call draw_file_info
+    call draw_status
     
     mov ah, 00h
     int 16h
+
+    cmp al, 'r'
+    je do_reveal
+    cmp al, 'R'
+    je do_reveal
 
     cmp al, 1Bh         ; Esc -> exit
     jne @not_esc
@@ -143,7 +161,6 @@ main_ui_loop:
     je move_down
     
     jmp main_ui_loop
-
 move_up:
     cmp selected_index, 0
     je main_ui_loop
@@ -157,6 +174,18 @@ move_down:
     je main_ui_loop
     inc selected_index
     jmp main_ui_loop
+
+do_reveal:
+    mov [reveal_mode], 1
+    
+    call draw_list
+    call draw_reveal
+    
+    mov ah, 00h                ; wait for any key to exit
+    int 16h
+    
+    mov[reveal_mode], 0
+    jmp main_ui_loop           
 
     ;mov search_criteria[0], 'n'
     ;mov search_criteria[1], 'a'
