@@ -416,6 +416,24 @@ load_file proc
     push si
     push di
 
+    cmp byte ptr [pw_len], 0
+    je error_noMasterPass
+    jmp start_loading
+
+    error_noMasterPass:
+        mov ah, 09h
+        mov dx, offset noMasterPasError
+        int 21h
+        pop di
+        pop si
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+        ret
+
+
+    start_loading:
     mov ah, 03Dh
     mov al, 0
     mov dx, offset fileName
@@ -442,6 +460,32 @@ load_file proc
     mov cx, 4
     xor di, di
     xor si, si
+    jmp dec_magic_header_load_file
+
+    error_file_opening:
+        mov ah, 09h
+        mov dx, offset fileNotFoundErrorMsg
+        int 21h
+        pop di
+        pop si
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+        ret
+    error_file_reading:
+        mov ah, 09h
+        mov dx, offset fileReadingErrorMsg
+        int 21h
+        pop di
+        pop si
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+        ret
+
+
     dec_magic_header_load_file:
         cmp si, cx
         je start_compare
@@ -480,6 +524,10 @@ load_file proc
         mov cx, 80
         xor dx, dx
         div cx
+        cmp dx, 0
+        jne error_corrupted_file   
+        cmp ax, 100
+        ja error_corrupted_file
         mov [count], ax
 
     pop di
@@ -490,32 +538,24 @@ load_file proc
     pop ax
     ret
 
-    error_file_opening:
-        mov ah, 09h
-        mov dx, offset fileNotFoundErrorMsg
-        int 21h
-        pop di
-        pop si
-        pop dx
-        pop cx
-        pop bx
-        pop ax
-        ret
-    error_file_reading:
-        mov ah, 09h
-        mov dx, offset fileReadingErrorMsg
-        int 21h
-        pop di
-        pop si
-        pop dx
-        pop cx
-        pop bx
-        pop ax
-        ret
+    
     error_wrong_master_pas:
         pop ax
         mov ah, 09h
         mov dx, offset wrong_pass_msg
+        int 21h
+        pop di
+        pop si
+        pop dx
+        pop cx
+        pop bx
+        pop ax
+        ret
+
+    error_corrupted_file:
+        mov [count], 0
+        mov ah, 09h
+        mov dx, offset corruptedFileErrorMsg
         int 21h
         pop di
         pop si

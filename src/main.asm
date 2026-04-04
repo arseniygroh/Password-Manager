@@ -27,14 +27,15 @@ fileNotFoundErrorMsg db 'Error: file does not exit! Starting program with empty 
 fileNotCreatedErrorMsg db 'Error: something wrong with file creation, try again', 0Dh, 0Ah, '$'
 fileReadingErrorMsg db 'Error: something went wrong with file reading', 0Dh, 0Ah, '$'
 noMasterPasError db 'Error: there is no master password provided!', 0Dh, 0Ah, '$'
+corruptedFileErrorMsg db 'Error: the file is corrupted', 0Dh, 0Ah, '$'
 wrong_pass_msg db 'Error: Invalid password or corrupted file!', 0Dh, 0Ah, '$'
 
 entries db (80 * 100) dup(0) ; here 80 is entry's size and 100 is a max amount
 
 count dw 0 
-selected_index  DW 0        ; selected row
-master_pw db 'wrongPas'
-pw_len dw $ - master_pw
+selected_index DW 0        ; selected row
+master_pw db 24 dup(0)
+pw_len dw 0
 
 reveal_mode      DB 0 ; 0 - hidden, 1 - shown
 

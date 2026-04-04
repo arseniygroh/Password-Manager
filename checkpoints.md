@@ -18,3 +18,10 @@ https://www.loom.com/share/826229ed52e94b3b952a4ddc8d7ce0cd
 - implemented row selection in the list and draw_list procedure
 
 https://www.loom.com/share/b358cc203e5b44a0ad1d917ca8bfd090
+
+## Checkpoint 4
+- added save and load file procedures
+- integrated  entry output
+- implemented reveal procedure
+
+https://www.loom.com/share/1af7ec171fc64e93b30a0e2cded37543
