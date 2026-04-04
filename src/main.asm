@@ -136,13 +136,15 @@ start:
     call delete_entry
     add sp, 2
 
-    call load_file
+    
     call draw_mp_window
     call get_master_pw
 
     cmp al, 0
     jne @start_main_loop
     jmp @finish_total
+
+    call load_file
 
 @start_main_loop:
 main_ui_loop:
@@ -220,7 +222,7 @@ do_reveal:
     jmp main_ui_loop    
 
 call_add:
-    ; call input_form
+    call input_form
     jmp main_ui_loop       
 
     ;mov search_criteria[0], 'n'

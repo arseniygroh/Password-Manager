@@ -559,3 +559,133 @@ draw_add_window proc
     call print_vram
     ret
 draw_add_window endp
+
+get_field_input proc
+    push bx
+    push cx
+    push dx
+    push di
+
+    xor bx, bx ; - counter of symbols 
+
+@input_loop:
+    mov ah, 02h
+    push dx                ; save beginning position
+    add dl, bl             ; offset on entered number of charecters
+    xor bh, bh
+    int 10h
+    pop dx                 ; return to beginning position
+
+    ; 2. Отримуємо клавішу
+    mov ah, 00h
+    int 16h
+
+    cmp al, 0Dh         ; Enter
+    je @done_ok
+    cmp al, 1Bh         ; Esc
+    je @done_esc
+    cmp al, 08h         ; Backspace
+    je @handle_bs
+
+    cmp bx, cx
+    jge @input_loop
+
+    ; save into buffer
+    mov [si + bx], al
+    
+    mov ah, 0Fh 
+    mov es:[di], ax
+    add di, 2    
+    inc bx              ; next char
+    jmp @input_loop
+
+@handle_bs:
+    cmp bx, 0
+    je @input_loop
+    dec bx
+    sub di, 2
+    
+    ; clear symbol in buffer
+    mov byte ptr [si + bx], 0
+    
+    ; clean on display
+    mov ax, 0720h 
+    mov es:[di], ax
+    ; dec dl
+    jmp @input_loop
+
+@done_ok:
+    mov al, 1
+    jmp @cleanup
+
+@done_esc:
+    mov al, 0
+
+@cleanup:
+    pop di
+    pop dx
+    pop cx
+    pop bx
+    ret
+get_field_input endp
+
+
+input_form proc
+    call draw_add_window
+
+    ; clear entry buffer in data segment
+    push ds
+    pop es              ; es points on data
+    mov di, offset buf_entry
+    mov cx, 80
+    mov al, 0
+    ; fill 80 bytes with ' '
+
+fill_entries_data_loop:
+    mov [di], al    ; write
+    inc di          ; move to next character
+    loop fill_entries_data_loop
+
+    
+    mov ax, 0B800h
+    mov es, ax          ; return es on video memory
+
+; Entering site
+    ; set position for site
+    mov di, (10 * 80 + 25) * 2  ; row 10, column 25
+    ; set position for coursor
+    mov dx, 10 * 256 + 25       ; DH=10, DL=25
+    mov si, offset buf_entry    ; beginning in buffer
+    mov cx, 31                  ; max length
+    call get_field_input
+    cmp al, 1Bh
+    je @exit_form
+
+    ; Entering login
+    mov di, (12 * 80 + 25) * 2  ; row 12
+    mov dx, 12 * 256 + 25
+    mov si, offset buf_entry + 32 ; offset for login
+    mov cx, 23
+    call get_field_input
+    cmp al, 1Bh
+    je @exit_form
+
+    ; Entering password
+    mov di, (14 * 80 + 25) * 2  ; row 14
+    mov dx, 14 * 256 + 25
+    mov si, offset buf_entry + 56 ; offset for pass
+    mov cx, 23
+    call get_field_input
+    cmp al, 1Bh
+    je @exit_form
+
+    ; save buffer
+    push offset buf_entry
+    call add_entry
+    add sp, 2
+
+   ; call save_file
+
+@exit_form:
+    ret
+input_form endp
