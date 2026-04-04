@@ -61,6 +61,8 @@ START_ROW     EQU 2   ; Beginning of list
 FILEINFO_ROW  EQU 23  ; Reveal
 STATUS_ROW    EQU 24  ; Status
 
+SYMBOLS_IN_PASS EQU 24;
+
 ; Headers
 ; Row 0 - header
     header1  DB '  Password Manager         ', 0
@@ -98,7 +100,16 @@ STATUS_ROW    EQU 24  ; Status
     msg_rev_arrow    DB '  =>  ', 0
     msg_rev_hint     DB 'Press any key to hide password...', 0
 
+    msg_add_title    DB ' [ Add New Record ] ', 0
+    msg_site_lbl     DB 'Site:     ', 0
+    msg_login_lbl    DB 'Login:    ', 0
+    msg_pass_lbl     DB 'Password: ', 0
+    msg_add_hint     DB '[ENTER] Save   [ESC] Cancel', 0
+
     pass_buffer         DB 20 dup(0)
+    temp_entry          DB 80 dup(' ')
+    buf_entry           DB 40, 0, 40 dup(0)
+    ; 40 - max length, 0 - actual input string length, 40 dup 0 - symbols 
 
 .CODE
 start:
@@ -131,7 +142,7 @@ start:
 
     cmp al, 0
     jne @start_main_loop
-    jmp @finish
+    jmp @finish_total
 
 @start_main_loop:
 main_ui_loop:
@@ -146,13 +157,34 @@ main_ui_loop:
     int 16h
 
     cmp al, 'r'
-    je do_reveal
+    je @is_reveal
     cmp al, 'R'
-    je do_reveal
+    je @is_reveal
+    jmp @not_reveal
+@is_reveal:
+    jmp do_reveal
+@not_reveal:
+    
+    cmp al, 'a'
+    je @is_add
+    cmp al, 'A'
+    jne @not_add
+@is_add:
+    jmp call_add
+@not_add:
+
+    ; Перевірка 'q'
+    cmp al, 'q'
+    je @is_quit
+    cmp al, 'Q'
+    jne @not_quit
+@is_quit:
+    jmp @finish
+@not_quit:
 
     cmp al, 1Bh         ; Esc -> exit
     jne @not_esc
-    jmp @finish
+    jmp @finish_total
 
 @not_esc:
     cmp ah, 48h         ; up
@@ -185,7 +217,11 @@ do_reveal:
     int 16h
     
     mov[reveal_mode], 0
-    jmp main_ui_loop           
+    jmp main_ui_loop    
+
+call_add:
+    ; call input_form
+    jmp main_ui_loop       
 
     ;mov search_criteria[0], 'n'
     ;mov search_criteria[1], 'a'
@@ -197,15 +233,17 @@ do_reveal:
 
     ;call search_entries
     ;call load_file
-    jmp @finish
+    jmp @finish_total
 
     INCLUDE data.asm
     INCLUDE crypto.asm
     INCLUDE display.asm
 
 ; === End of your code ===
-@finish:
+
+@finish_total:
     call clears
+@finish:
     mov ah, 4Ch
     int 21h
 end start

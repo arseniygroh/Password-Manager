@@ -480,10 +480,6 @@ draw_mp_window proc
     ret
     draw_mp_window endp
 
-input_form PROC
-    ret
-input_form ENDP
-
 get_master_pw PROC
     xor cx, cx
     mov di, (12 * 80 + 15) * 2
@@ -537,3 +533,29 @@ get_master_pw PROC
     mov al, 0
     ret
 get_master_pw ENDP
+
+draw_add_window proc
+    mov di, (8 * 80 + 30) * 2
+    mov si, offset msg_add_title
+    mov ah, 0Eh ; Yellow
+    call print_vram
+
+    mov di, (10 * 80 + 15) * 2
+    mov si, offset msg_site_lbl
+    mov ah, 07h
+    call print_vram
+
+    mov di, (12 * 80 + 15) * 2
+    mov si, offset msg_login_lbl
+    call print_vram
+
+    mov di, (14 * 80 + 15) * 2
+    mov si, offset msg_pass_lbl
+    call print_vram
+
+    mov di, (16 * 80 + 25) * 2
+    mov si, offset msg_add_hint
+    mov ah, 08h
+    call print_vram
+    ret
+draw_add_window endp
