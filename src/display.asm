@@ -62,6 +62,13 @@ draw_single_row PROC
     mul cx
     mov di, ax
 
+    push di
+    mov ah, 07h             ; grey on black
+    mov al, 0B3h
+    mov es:[di + 31*2], ax
+    mov es:[di + 55*2], ax
+    pop di
+
     mov ax, [selected_index]
     cmp bp, ax
     jne @no_bg_highlight
@@ -166,15 +173,31 @@ draw_file_info endp
 
 
 draw_reveal PROC
-    ; clear 22nd and 23rd rows
+    ; clear 20nd and 21rd rows
     mov ax, 0720h
-    mov di, (22 * 80) * 2
+    mov di, (20 * 80) * 2
     mov cx, 80 * 2
 
 @clear_rev:
     mov es:[di], ax
     add di, 2
     loop @clear_rev
+
+    mov ax, 07C4h
+    mov di, (19 * 80) * 2
+    mov cx, 80
+    @draw_hline2:
+    mov es:[di], ax
+    add di, 2
+    loop @draw_hline2
+    
+    mov di, (22 * 80) * 2
+    mov cx, 80
+    @draw_hline3:
+    mov es:[di], ax
+    add di, 2
+    loop @draw_hline3
+
 
     ; offset
     mov ax, [selected_index]
@@ -184,7 +207,7 @@ draw_reveal PROC
     add si, ax
 
     ; print "REVEALED: "
-    mov di, (22 * 80 + 2) * 2
+    mov di, (20 * 80 + 2) * 2
     push si
     mov si, offset msg_rev_label
     mov ah, REV_LABEL_ATTR
@@ -220,7 +243,7 @@ draw_reveal PROC
     call print_vram_with_attr
 
     ; print hint "Press any key..."
-    mov di, (23 * 80 + 2) * 2
+    mov di, (21 * 80 + 2) * 2
     mov si, offset msg_rev_hint
     mov ah, FILEINFO_ATTRIBUTE
     call print_vram
@@ -326,26 +349,6 @@ draw_lines_main PROC
     mov es:[di], ax
     add di, 2
     loop @draw_hline1
-
-    mov di, (22 * 80 + 0) * 2
-    mov ax, 07C4h
-    mov cx, 80
-
-@draw_hline2:
-    mov es:[di], ax
-    add di, 2
-    loop @draw_hline2
-
-    ; vertical
-    mov cx, 10
-    mov di, (3 * 80 + 31) * 2
-    mov ax, 07B3h
-
-@draw_vline:
-    mov es:[di], ax
-    mov es:[di + (55-31)*2], ax
-    add di, 160
-    loop @draw_vline
 
     ; T
     mov cx, 1
@@ -502,7 +505,7 @@ get_master_pw PROC
     cmp al, 08h ; Backspace
     je @read_bs
 
-    cmp cx, 15
+    cmp cx, SYMBOLS_IN_PASS
     jge @pw_loop
     
     ; save into buffer
