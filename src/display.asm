@@ -92,7 +92,6 @@ draw_single_row PROC
     pop di
 
 @no_bg_highlight:
-
     pop dx      ; DX = pass
     pop bx      ; BX = login
     pop ax      ; AX = index
@@ -197,7 +196,6 @@ draw_reveal PROC
     mov es:[di], ax
     add di, 2
     loop @draw_hline3
-
 
     ; offset
     mov ax, [selected_index]
@@ -566,7 +564,25 @@ get_field_input proc
     push dx
     push di
 
-    xor bx, bx ; - counter of symbols 
+    xor bx, bx          ; - counter of symbols 
+@find_end_loop:
+    cmp bx, cx          ; check if limit
+    je @find_done
+    mov al, [si + bx]   ; take character from buffer
+    cmp al, 0           ; if 0 - entry ended
+    je @find_done
+    cmp al, ' '         ; if " " same
+    je @find_done
+    
+    inc bx              ; if symbol present increment counter
+    jmp @find_end_loop
+
+@find_done:
+    ; bx contains number of chars in word
+    ; mov di to the end of it
+    mov ax, bx
+    shl ax, 1           ; AX = BX * 2
+    add di, ax          ; offset on the end
 
 @input_loop:
     mov ah, 02h
@@ -645,12 +661,11 @@ fill_entries_data_loop:
     mov [di], al    ; write
     inc di          ; move to next character
     loop fill_entries_data_loop
-
     
     mov ax, 0B800h
     mov es, ax          ; return es on video memory
 
-; Entering site
+    ; Entering site
     ; set position for site
     mov di, (10 * 80 + 25) * 2  ; row 10, column 25
     ; set position for coursor
@@ -659,8 +674,11 @@ fill_entries_data_loop:
     mov cx, 31                  ; max length
     call get_field_input
     cmp al, 1Bh
-    je @exit_form
 
+    jne @i_login
+    jmp @exit_i_form
+
+@i_login:
     ; Entering login
     mov di, (12 * 80 + 25) * 2  ; row 12
     mov dx, 12 * 256 + 25
@@ -668,8 +686,11 @@ fill_entries_data_loop:
     mov cx, 23
     call get_field_input
     cmp al, 1Bh
-    je @exit_form
 
+    jne @i_pass
+    jmp @exit_i_form
+
+@i_pass:
     ; Entering password
     mov di, (14 * 80 + 25) * 2  ; row 14
     mov dx, 14 * 256 + 25
@@ -677,15 +698,104 @@ fill_entries_data_loop:
     mov cx, 23
     call get_field_input
     cmp al, 1Bh
-    je @exit_form
 
+    jne @i_save
+    jmp @exit_i_form
+
+@i_save:
     ; save buffer
     push offset buf_entry
     call add_entry
     add sp, 2
 
-   ; call save_file
+    ; call save_file
 
-@exit_form:
+@exit_i_form:
     ret
 input_form endp
+
+edit_form proc
+    mov ax, [count]
+    test ax, ax
+    jnz @start_edit_logic  ; check if entries exist, else leave
+    ret
+
+@start_edit_logic:
+    ; find chosen entry
+    mov ax, [selected_index]
+    mov bl, 80
+    mul bl
+    mov si, offset entries
+    add si, ax
+    
+    ; copy info from entries array into buffer
+    push es
+    push ds
+    pop es                  ; make ES = DS to copy
+    mov di, offset buf_entry
+    mov cx, 80
+    rep movsb
+    pop es                  ; return es on video memory
+
+    ; draw add window
+    call draw_add_window    
+    ; change add on edit    
+    mov di, (8 * 80 + 30) * 2
+    mov si, offset msg_edit_title
+    mov ah, 0Eh
+    call print_vram
+
+    ; print saved text
+    mov ah, 0Fh
+    mov di, (10 * 80 + 25) * 2
+    mov si, offset buf_entry
+    call print_vram_with_attr
+    mov di, (12 * 80 + 25) * 2
+    mov si, offset buf_entry + 32
+    call print_vram_with_attr
+    mov di, (14 * 80 + 25) * 2
+    mov si, offset buf_entry + 56
+    call print_vram_with_attr
+
+    ; get field input as in the add 
+    ; edit site
+    mov di, (10 * 80 + 25) * 2
+    mov dx, 10 * 256 + 25
+    mov si, offset buf_entry
+    mov cx, 31
+    call get_field_input
+    cmp al, 1Bh
+    jne @e_login        ; if not esc - continue
+    jmp @exit_edit_form ; else exit
+@e_login:
+    ; edit login
+    mov di, (12 * 80 + 25) * 2
+    mov dx, 12 * 256 + 25
+    mov si, offset buf_entry + 32
+    mov cx, 23
+    call get_field_input
+    cmp al, 1Bh
+    jne @e_pass
+    jmp @exit_edit_form
+@e_pass:
+    ; edit password
+    mov di, (14 * 80 + 25) * 2
+    mov dx, 14 * 256 + 25
+    mov si, offset buf_entry + 56
+    mov cx, 23
+    call get_field_input
+    cmp al, 1Bh
+    jne @e_save
+    jmp @exit_edit_form
+@e_save:
+    push [selected_index]
+    push offset buf_entry
+    call edit_entry
+    add sp, 4
+   ; call save_file
+
+@exit_edit_form:
+    ret
+@exit_edit_f:
+    ret
+edit_form endp

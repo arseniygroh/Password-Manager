@@ -106,6 +106,8 @@ SYMBOLS_IN_PASS EQU 24;
     msg_pass_lbl     DB 'Password: ', 0
     msg_add_hint     DB '[ENTER] Save   [ESC] Cancel', 0
 
+    msg_edit_title    DB ' [ Edit Record ] ', 0
+
     pass_buffer         DB 20 dup(0)
     temp_entry          DB 80 dup(' ')
     buf_entry           DB 40, 0, 40 dup(0)
@@ -135,7 +137,6 @@ start:
     push 1
     call delete_entry
     add sp, 2
-
     
     call draw_mp_window
     call get_master_pw
@@ -163,27 +164,62 @@ main_ui_loop:
     cmp al, 'R'
     je @is_reveal
     jmp @not_reveal
+
 @is_reveal:
     jmp do_reveal
+
 @not_reveal:
-    
     cmp al, 'a'
     je @is_add
     cmp al, 'A'
     jne @not_add
+
 @is_add:
     jmp call_add
+
 @not_add:
+    cmp al, 'e'
+    je @is_edit
+    cmp al, 'E'
+    je @is_edit
+    jmp @not_edit
+
+@is_edit:
+    call edit_form
+    jmp main_ui_loop
+
+@not_edit:
+
+    cmp al, 'd'
+    je @is_delete
+    cmp al, 'D'
+    jne @not_delete
+
+@is_delete:
+    ;jmp call_delete
+    jmp main_ui_loop
+@not_delete:
+
+    cmp al, 's'
+    je @is_search
+    cmp al, 's'
+    jne @not_search
+
+@is_search:
+    ;jmp call_search
+    jmp main_ui_loop
+@not_search:
 
     ; Перевірка 'q'
     cmp al, 'q'
     je @is_quit
     cmp al, 'Q'
     jne @not_quit
+
 @is_quit:
     jmp @finish
-@not_quit:
 
+@not_quit:
     cmp al, 1Bh         ; Esc -> exit
     jne @not_esc
     jmp @finish_total
@@ -193,8 +229,8 @@ main_ui_loop:
     je move_up
     cmp ah, 50h         ; down 
     je move_down
-    
     jmp main_ui_loop
+
 move_up:
     cmp selected_index, 0
     je main_ui_loop
