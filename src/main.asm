@@ -123,32 +123,33 @@ start:
     mov es, ax
     xor ax, ax
 
-    push offset entry1
-    call add_entry
-    add sp, 2
+    ;push offset entry1
+    ;call add_entry
+    ;add sp, 2
 
-    push offset entry2
-    call add_entry
-    add sp, 2
+    ;push offset entry2
+    ;call add_entry
+    ;add sp, 2
 
-    push offset entry3
-    call add_entry
-    add sp, 2
+    ;push offset entry3
+    ;call add_entry
+    ;add sp, 2
 
-    push 1
-    call delete_entry
-    add sp, 2
+    ;push 1
+    ;call delete_entry
+    ;add sp, 2
+    call draw_mp_window     
     
-    call draw_mp_window
+    ; 2. Отримуємо пароль від користувача (записується в master_pw та pw_len)
     call get_master_pw
-
+    
     cmp al, 0
     jne @start_main_loop
     jmp @finish_total
 
-    call load_file
 
 @start_main_loop:
+call load_file
 main_ui_loop:
     call clears
     call draw_header
@@ -232,9 +233,13 @@ main_ui_loop:
     je move_down
     jmp main_ui_loop
 
+
+@ui_loop_jump:
+    jmp main_ui_loop    
+
 move_up:
     cmp selected_index, 0
-    je main_ui_loop
+    je @ui_loop_jump
     dec selected_index
     jmp main_ui_loop
 
@@ -242,7 +247,7 @@ move_down:
     mov ax, [count]
     dec ax
     cmp selected_index, ax
-    je main_ui_loop
+    je @ui_loop_jump
     inc selected_index
     jmp main_ui_loop
 

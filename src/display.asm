@@ -504,7 +504,8 @@ get_master_pw PROC
     
     ; save into buffer
     mov bx, cx
-    mov pass_buffer[bx], al
+    mov master_pw[bx], al
+    inc [pw_len]
     inc cx
     
     mov al, '*'
@@ -521,6 +522,7 @@ get_master_pw PROC
     mov ax, 0720h ; change for space
     mov es:[di], ax
     dec dl
+    dec [pw_len]
     jmp @pw_loop
 
 @pw_cont:
