@@ -27,14 +27,15 @@ fileNotFoundErrorMsg db 'Error: file does not exit! Starting program with empty 
 fileNotCreatedErrorMsg db 'Error: something wrong with file creation, try again', 0Dh, 0Ah, '$'
 fileReadingErrorMsg db 'Error: something went wrong with file reading', 0Dh, 0Ah, '$'
 noMasterPasError db 'Error: there is no master password provided!', 0Dh, 0Ah, '$'
+corruptedFileErrorMsg db 'Error: the file is corrupted', 0Dh, 0Ah, '$'
 wrong_pass_msg db 'Error: Invalid password or corrupted file!', 0Dh, 0Ah, '$'
 
 entries db (80 * 100) dup(0) ; here 80 is entry's size and 100 is a max amount
 
 count dw 0 
-selected_index  DW 0        ; selected row
-master_pw db 'wrongPas'
-pw_len dw $ - master_pw
+selected_index DW 0        ; selected row
+master_pw db 24 dup(0)
+pw_len dw 0
 
 reveal_mode      DB 0 ; 0 - hidden, 1 - shown
 
@@ -60,6 +61,8 @@ LABELS_ROW    EQU 1   ; Names
 START_ROW     EQU 2   ; Beginning of list
 FILEINFO_ROW  EQU 23  ; Reveal
 STATUS_ROW    EQU 24  ; Status
+
+SYMBOLS_IN_PASS EQU 24;
 
 ; Headers
 ; Row 0 - header
@@ -98,7 +101,18 @@ STATUS_ROW    EQU 24  ; Status
     msg_rev_arrow    DB '  =>  ', 0
     msg_rev_hint     DB 'Press any key to hide password...', 0
 
+    msg_add_title    DB ' [ Add New Record ] ', 0
+    msg_site_lbl     DB 'Site:     ', 0
+    msg_login_lbl    DB 'Login:    ', 0
+    msg_pass_lbl     DB 'Password: ', 0
+    msg_add_hint     DB '[ENTER] Save   [ESC] Cancel', 0
+
+    msg_edit_title    DB ' [ Edit Record ] ', 0
+
     pass_buffer         DB 20 dup(0)
+    temp_entry          DB 80 dup(' ')
+    buf_entry           DB 40, 0, 40 dup(0)
+    ; 40 - max length, 0 - actual input string length, 40 dup 0 - symbols 
 
 .CODE
 start:
@@ -109,31 +123,33 @@ start:
     mov es, ax
     xor ax, ax
 
-    push offset entry1
-    call add_entry
-    add sp, 2
+    ;push offset entry1
+    ;call add_entry
+    ;add sp, 2
 
-    push offset entry2
-    call add_entry
-    add sp, 2
+    ;push offset entry2
+    ;call add_entry
+    ;add sp, 2
 
-    push offset entry3
-    call add_entry
-    add sp, 2
+    ;push offset entry3
+    ;call add_entry
+    ;add sp, 2
 
-    push 1
-    call delete_entry
-    add sp, 2
-
-    call load_file
-    call draw_mp_window
+    ;push 1
+    ;call delete_entry
+    ;add sp, 2
+    call draw_mp_window     
+    
+    ; 2. Отримуємо пароль від користувача (записується в master_pw та pw_len)
     call get_master_pw
-
+    
     cmp al, 0
     jne @start_main_loop
-    jmp @finish
+    jmp @finish_total
+
 
 @start_main_loop:
+call load_file
 main_ui_loop:
     call clears
     call draw_header
@@ -146,24 +162,84 @@ main_ui_loop:
     int 16h
 
     cmp al, 'r'
-    je do_reveal
+    je @is_reveal
     cmp al, 'R'
-    je do_reveal
+    je @is_reveal
+    jmp @not_reveal
 
+@is_reveal:
+    jmp do_reveal
+
+@not_reveal:
+    cmp al, 'a'
+    je @is_add
+    cmp al, 'A'
+    jne @not_add
+
+@is_add:
+    jmp call_add
+
+@not_add:
+    cmp al, 'e'
+    je @is_edit
+    cmp al, 'E'
+    je @is_edit
+    jmp @not_edit
+
+@is_edit:
+    call edit_form
+    jmp main_ui_loop
+
+@not_edit:
+
+    cmp al, 'd'
+    je @is_delete
+    cmp al, 'D'
+    jne @not_delete
+
+@is_delete:
+    ;jmp call_delete
+    jmp main_ui_loop
+@not_delete:
+
+    cmp al, 's'
+    je @is_search
+    cmp al, 's'
+    jne @not_search
+
+@is_search:
+    ;jmp call_search
+    jmp main_ui_loop
+@not_search:
+
+    ; Перевірка 'q'
+    cmp al, 'q'
+    je @is_quit
+    cmp al, 'Q'
+    jne @not_quit
+
+@is_quit:
+    jmp @finish
+
+@not_quit:
     cmp al, 1Bh         ; Esc -> exit
     jne @not_esc
-    jmp @finish
+    jmp @finish_total
 
 @not_esc:
     cmp ah, 48h         ; up
     je move_up
     cmp ah, 50h         ; down 
     je move_down
-    
     jmp main_ui_loop
+
+
+@ui_loop_jump:
+    jmp main_ui_loop    
+
 move_up:
     cmp selected_index, 0
-    je main_ui_loop
+    je @ui_loop_jump
     dec selected_index
     jmp main_ui_loop
 
@@ -171,7 +247,7 @@ move_down:
     mov ax, [count]
     dec ax
     cmp selected_index, ax
-    je main_ui_loop
+    je @ui_loop_jump
     inc selected_index
     jmp main_ui_loop
 
@@ -185,7 +261,11 @@ do_reveal:
     int 16h
     
     mov[reveal_mode], 0
-    jmp main_ui_loop           
+    jmp main_ui_loop    
+
+call_add:
+    call input_form
+    jmp main_ui_loop       
 
     ;mov search_criteria[0], 'n'
     ;mov search_criteria[1], 'a'
@@ -197,15 +277,17 @@ do_reveal:
 
     ;call search_entries
     ;call load_file
-    jmp @finish
+    jmp @finish_total
 
     INCLUDE data.asm
     INCLUDE crypto.asm
     INCLUDE display.asm
 
 ; === End of your code ===
-@finish:
+
+@finish_total:
     call clears
+@finish:
     mov ah, 4Ch
     int 21h
 end start

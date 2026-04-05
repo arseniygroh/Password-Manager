@@ -17,9 +17,8 @@ encrypt_data proc
         cmp si, bx
         je @end_encrypt_loop
         mov ax, si
-        div cl
-        xor dh, dh
-        mov dl, ah
+        xor dx, dx       
+        div cx           
         mov di, dx
 
         mov al, entries[si]

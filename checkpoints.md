@@ -25,3 +25,11 @@ https://www.loom.com/share/b358cc203e5b44a0ad1d917ca8bfd090
 - implemented reveal procedure
 
 https://www.loom.com/share/1af7ec171fc64e93b30a0e2cded37543
+
+## Checkpoint 5
+
+- started integartion process
+- begined to implement input_form procedure
+- fixed some citical bugs in enctypt_data and in load_file procedures
+
+https://www.loom.com/share/ca3670054fbb4a6d9c2ba4b74e4c92cb
