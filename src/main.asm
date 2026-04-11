@@ -140,7 +140,7 @@ start:
     ;add sp, 2
     call draw_mp_window     
     
-    ; 2. Отримуємо пароль від користувача (записується в master_pw та pw_len)
+    
     call get_master_pw
     
     cmp al, 0

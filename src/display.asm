@@ -710,7 +710,7 @@ fill_entries_data_loop:
     call add_entry
     add sp, 2
 
-    ; call save_file
+    call save_file
 
 @exit_i_form:
     ret
@@ -794,7 +794,7 @@ edit_form proc
     push offset buf_entry
     call edit_entry
     add sp, 4
-   ; call save_file
+    call save_file
 
 @exit_edit_form:
     ret
