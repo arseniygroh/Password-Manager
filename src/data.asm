@@ -296,9 +296,12 @@ save_file proc
     jc error_with_creation
     jmp created_well
     error_with_creation:
+        call clears
         mov ah, 09h
         mov dx, offset fileNotCreatedErrorMsg
         int 21h
+        mov ah, 00h
+        int 16h
         pop di
         pop si
         pop dx
@@ -375,9 +378,12 @@ save_file proc
         jmp dec_magic_header_save_file
 
     error_noMasterPassword:
+        call clears
         mov ah, 09h
         mov dx, offset noMasterPasError
         int 21h
+        mov ah, 00h
+        int 16h
         pop di
         pop si
         pop dx
@@ -396,9 +402,12 @@ save_file proc
         ret
 
     error_with_saving:
+        call clears
         mov ah, 09h
         mov dx, offset fileSavingErrorMsg
         int 21h
+        mov ah, 00h
+        int 16h
         pop di
         pop si
         pop dx
@@ -421,9 +430,12 @@ load_file proc
     jmp start_loading
 
     error_noMasterPass:
+        call clears
         mov ah, 09h
         mov dx, offset noMasterPasError
         int 21h
+        mov ah, 00h
+        int 16h
         pop di
         pop si
         pop dx
@@ -463,9 +475,12 @@ load_file proc
     jmp dec_magic_header_load_file
 
     error_file_opening:
+        call clears
         mov ah, 09h
         mov dx, offset fileNotFoundErrorMsg
         int 21h
+        mov ah, 00h
+        int 16h
         pop di
         pop si
         pop dx
@@ -474,9 +489,12 @@ load_file proc
         pop ax
         ret
     error_file_reading:
+        call clears
         mov ah, 09h
         mov dx, offset fileReadingErrorMsg
         int 21h
+        mov ah, 00h
+        int 16h
         pop di
         pop si
         pop dx
@@ -541,9 +559,13 @@ load_file proc
     
     error_wrong_master_pas:
         pop ax
+        mov [count], 0
+        call clears
         mov ah, 09h
         mov dx, offset wrong_pass_msg
         int 21h
+        mov ah, 00h
+        int 16h
         pop di
         pop si
         pop dx
@@ -554,9 +576,12 @@ load_file proc
 
     error_corrupted_file:
         mov [count], 0
+        call clears
         mov ah, 09h
         mov dx, offset corruptedFileErrorMsg
         int 21h
+        mov ah, 00h
+        int 16h
         pop di
         pop si
         pop dx
