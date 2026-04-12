@@ -22,13 +22,6 @@ magic_header db 'PWM', 1Ah
 magic_header_buffer db 4 dup(0)
 fileName db 'data.txt', 0
 fileHandle dw 0
-;fileSavingErrorMsg db 'Error: cannot save data to file', 0Dh, 0Ah, '$'
-;fileNotFoundErrorMsg db 'Error: file does not exit! Starting program with empty array...', 0Dh, 0Ah, '$'
-;fileNotCreatedErrorMsg db 'Error: something wrong with file creation, try again', 0Dh, 0Ah, '$'
-;fileReadingErrorMsg db 'Error: something went wrong with file reading', 0Dh, 0Ah, '$'
-;noMasterPasError db 'Error: there is no master password provided!', 0Dh, 0Ah, '$'
-;corruptedFileErrorMsg db 'Error: the file is corrupted', 0Dh, 0Ah, '$'
-;wrong_pass_msg db 'Error: Invalid password or corrupted file!', 0Dh, 0Ah, '$'
 
 fileSavingErrorMsg db 'Error: cannot save data to file', 0
 fileNotFoundErrorMsg db 'Error: file does not exit! Starting program with empty array...', 0
@@ -118,8 +111,8 @@ SYMBOLS_IN_PASS EQU 24;
 ;search
     is_searching     db 0            ; 1 if active
     search_matches   db 100 dup(0)   ; results
-    msg_search_title db ' [ Search Site ] ', 0
-    msg_search_hint  db ' [ENTER] Search   [ESC] Clear ', 0
+    msg_search_title db ' [ Search Site ]      ', 0
+    msg_search_hint  db ' [ENTER] Search   [ESC] Cancel ', 0
     
     SEARCH_HIGHLIGHT_ATTR equ 0EFh    ; black on yellow
 ;delete
@@ -146,7 +139,6 @@ start:
     cmp al, 0
     jne @start_main_loop
     jmp @finish
-
 
 @start_main_loop:
 call load_file
@@ -192,16 +184,16 @@ main_ui_loop:
     jmp main_ui_loop
 
 @not_edit:
-
     cmp al, 'd'
     je @is_delete
     cmp al, 'D'
     jne @not_delete
+
 @is_delete:
     call delete_form
     jmp main_ui_loop
-@not_delete:
 
+@not_delete:
     cmp al, 's'
     je @is_search
     cmp al, 'S'
@@ -212,7 +204,6 @@ main_ui_loop:
     jmp main_ui_loop
 
 @not_search:
-
     cmp al, 'q'
     je @is_quit
     cmp al, 'Q'
@@ -225,13 +216,13 @@ main_ui_loop:
     cmp al, 1Bh         ; Esc -> exit
     jne @not_esc
     jmp @finish
+    
 @not_esc:
     cmp ah, 48h         ; up
     je move_up
     cmp ah, 50h         ; down 
     je move_down
     jmp main_ui_loop
-
 
 @ui_loop_jump:
     jmp main_ui_loop    

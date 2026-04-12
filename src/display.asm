@@ -107,14 +107,14 @@ draw_single_row PROC
     pop bx
     cmp al, 1
     jne @no_search_site
-    mov ah, SEARCH_HIGHLIGHT_ATTR             ; change for black on yellow
-@no_search_site:
+    mov ah, SEARCH_HIGHLIGHT_ATTR             ; change for white on yellow
 
+@no_search_site:
     cmp bp, [selected_index]
     jne @skip_site_high
     mov ah, SELECTED_ATTR
     
-    @skip_site_high:
+@skip_site_high:
     push di
     add di, 4               ; 2 column
     call print_vram_with_attr
@@ -181,7 +181,6 @@ draw_file_info proc
     loop @fileinfo_loop
     ret
 draw_file_info endp
-
 
 draw_reveal PROC
     ; clear 20nd and 21rd rows
