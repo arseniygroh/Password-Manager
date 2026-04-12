@@ -114,7 +114,7 @@ SYMBOLS_IN_PASS EQU 24;
     msg_pass_lbl     DB 'Password: ', 0
     msg_add_hint     DB '[ENTER] Save   [ESC] Cancel', 0
 
-    msg_edit_title    DB ' [ Edit Record ] ', 0
+    msg_edit_title    DB ' [ Edit Record ]         ', 0
 ;search
     is_searching     db 0            ; 1 if active
     search_matches   db 100 dup(0)   ; results

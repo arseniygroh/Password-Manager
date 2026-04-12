@@ -766,7 +766,8 @@ edit_form proc
     mov si, offset buf_entry
     mov cx, 31
     call get_field_input
-    cmp al, 1Bh
+
+    cmp al, 0
     jne @e_login        ; if not esc - continue
     jmp @exit_edit_form ; else exit
 @e_login:
@@ -776,7 +777,8 @@ edit_form proc
     mov si, offset buf_entry + 32
     mov cx, 23
     call get_field_input
-    cmp al, 1Bh
+    
+    cmp al, 0
     jne @e_pass
     jmp @exit_edit_form
 @e_pass:
@@ -786,7 +788,8 @@ edit_form proc
     mov si, offset buf_entry + 56
     mov cx, 23
     call get_field_input
-    cmp al, 1Bh
+    
+    cmp al, 0
     jne @e_save
     jmp @exit_edit_form
 @e_save:
@@ -794,10 +797,52 @@ edit_form proc
     push offset buf_entry
     call edit_entry
     add sp, 4
+    
     call save_file
 
 @exit_edit_form:
     ret
-@exit_edit_f:
-    ret
 edit_form endp
+
+search_form proc
+    ; draw window
+    call draw_add_window
+    mov di, (8 * 80 + 30) * 2
+    mov si, offset msg_search_title
+    mov ah, 0Eh             ; yellow
+    call print_vram
+    
+    mov di, (16 * 80 + 25) * 2
+    mov si, offset msg_search_hint
+    mov ah, 08h             ; gray
+    call print_vram
+
+    ; clear buffer
+    push es
+    push ds
+    pop es              ; make ES = DS to copy
+    mov di, offset search_criteria
+    mov cx, 32
+    mov al, 0
+    rep stosb           ; fill with 0
+    pop es              ; return es on video memory
+
+    ; entering request
+    mov di, (10 * 80 + 25) * 2
+    mov dx, 10 * 256 + 25   ; (row)dh = 10, (column)dl = 25
+    mov si, offset search_criteria
+    mov cx, 31
+    call get_field_input
+    
+    cmp al, 0               ; if esc - exit
+    je @cancel_search
+
+    ; search
+    mov [is_searching], 1
+    ;call perform_search_logic
+    ret
+
+@cancel_search:
+    mov [is_searching], 0
+    ret
+search_form endp
