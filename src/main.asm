@@ -122,6 +122,9 @@ SYMBOLS_IN_PASS EQU 24;
     msg_search_hint  db ' [ENTER] Search   [ESC] Clear ', 0
     
     SEARCH_HIGHLIGHT_ATTR equ 0EFh    ; black on yellow
+;delete
+    msg_del          db ' [ DELETE RECORD? ] ', 0
+    msg_del_hint     db ' [ENTER] Confirm    [ESC] Cancel ', 0
 
     pass_buffer         DB 20 dup(0)
     temp_entry          DB 80 dup(' ')
@@ -194,9 +197,8 @@ main_ui_loop:
     je @is_delete
     cmp al, 'D'
     jne @not_delete
-
 @is_delete:
-    ;jmp call_delete
+    call delete_form
     jmp main_ui_loop
 @not_delete:
 

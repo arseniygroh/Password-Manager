@@ -687,7 +687,7 @@ fill_entries_data_loop:
     mov si, offset buf_entry    ; beginning in buffer
     mov cx, 31                  ; max length
     call get_field_input
-    cmp al, 1Bh
+    cmp al, 0
 
     jne @i_login
     jmp @exit_i_form
@@ -699,7 +699,7 @@ fill_entries_data_loop:
     mov si, offset buf_entry + 32 ; offset for login
     mov cx, 23
     call get_field_input
-    cmp al, 1Bh
+    cmp al, 0
 
     jne @i_pass
     jmp @exit_i_form
@@ -711,7 +711,7 @@ fill_entries_data_loop:
     mov si, offset buf_entry + 56 ; offset for pass
     mov cx, 23
     call get_field_input
-    cmp al, 1Bh
+    cmp al, 0
 
     jne @i_save
     jmp @exit_i_form
@@ -950,3 +950,73 @@ check_substring proc
     mov al, 0
     ret
 check_substring endp
+
+delete_form proc
+    ; check if entry exists
+    mov ax, [count]
+    test ax, ax
+    jz @exit_delete
+
+    ; draw window
+    mov bx, 10              ; starting row
+@draw_warn_rows:
+    mov ax, bx
+    mov cl, 160
+    mul cl
+    mov di, ax
+    add di, 20 * 2          ; offset to right
+    
+    mov cx, 40              ; width
+    mov ah, 4Fh
+    mov al, 20h
+@fill_d_msg:
+    mov es:[di], ax
+    add di, 2
+    loop @fill_d_msg
+    
+    inc bx
+    cmp bx, 15
+    jne @draw_warn_rows
+
+    ; draw text
+    mov di, (11 * 80 + 30) * 2
+    mov si, offset msg_del
+    mov ah, 4Fh             ; white on red
+    call print_vram_with_attr
+
+    mov di, (13 * 80 + 24) * 2
+    mov si, offset msg_del_hint
+    mov ah, 4Eh             ; yellow on red
+    call print_vram_with_attr
+
+    ; confirmation
+@wait_d_key:
+    mov ah, 00h
+    int 16h
+
+    cmp al, 1Bh             ; esc - cancel
+    je @exit_delete
+    cmp al, 0Dh             ; enter - confirm
+    jne @wait_d_key
+
+    push [selected_index]   ; push index of chosen row
+    call delete_entry
+    add sp, 2
+
+    mov ax, [count]         ; new number of records
+    cmp [selected_index], ax
+    jl @save_deleted      ; if we are within list - continue
+    
+    test ax, ax             ; if list is empty
+    jz @reset_index
+    dec [selected_index]    ; else move selected higher
+    jmp @save_deleted
+@reset_index:
+    mov [selected_index], 0
+
+@save_deleted:
+    call save_file          ; save changes
+
+@exit_delete:
+    ret
+delete_form endp
