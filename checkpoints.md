@@ -33,3 +33,11 @@ https://www.loom.com/share/1af7ec171fc64e93b30a0e2cded37543
 - fixed some citical bugs in enctypt_data and in load_file procedures
 
 https://www.loom.com/share/ca3670054fbb4a6d9c2ba4b74e4c92cb
+
+## Checkpoint 6
+
+- added error processing with highlights
+- implemented search and delete of entries
+- created report draft
+
+https://www.loom.com/share/f7bf7f7d569f4eeea5ab8369385b4dec

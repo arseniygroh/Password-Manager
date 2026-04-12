@@ -98,11 +98,23 @@ draw_single_row PROC
 
     ; Site
     mov ah, SITE_ATTRIBUTE 
+
+    cmp [is_searching], 1
+    jne @no_search_site
+    push bx
+    mov bx, bp
+    mov al, search_matches[bx]
+    pop bx
+    cmp al, 1
+    jne @no_search_site
+    mov ah, SEARCH_HIGHLIGHT_ATTR             ; change for white on yellow
+
+@no_search_site:
     cmp bp, [selected_index]
     jne @skip_site_high
     mov ah, SELECTED_ATTR
     
-    @skip_site_high:
+@skip_site_high:
     push di
     add di, 4               ; 2 column
     call print_vram_with_attr
@@ -169,7 +181,6 @@ draw_file_info proc
     loop @fileinfo_loop
     ret
 draw_file_info endp
-
 
 draw_reveal PROC
     ; clear 20nd and 21rd rows
@@ -675,7 +686,7 @@ fill_entries_data_loop:
     mov si, offset buf_entry    ; beginning in buffer
     mov cx, 31                  ; max length
     call get_field_input
-    cmp al, 1Bh
+    cmp al, 0
 
     jne @i_login
     jmp @exit_i_form
@@ -687,7 +698,7 @@ fill_entries_data_loop:
     mov si, offset buf_entry + 32 ; offset for login
     mov cx, 23
     call get_field_input
-    cmp al, 1Bh
+    cmp al, 0
 
     jne @i_pass
     jmp @exit_i_form
@@ -699,7 +710,7 @@ fill_entries_data_loop:
     mov si, offset buf_entry + 56 ; offset for pass
     mov cx, 23
     call get_field_input
-    cmp al, 1Bh
+    cmp al, 0
 
     jne @i_save
     jmp @exit_i_form
@@ -710,7 +721,7 @@ fill_entries_data_loop:
     call add_entry
     add sp, 2
 
-    ; call save_file
+    call save_file
 
 @exit_i_form:
     ret
@@ -766,7 +777,8 @@ edit_form proc
     mov si, offset buf_entry
     mov cx, 31
     call get_field_input
-    cmp al, 1Bh
+
+    cmp al, 0
     jne @e_login        ; if not esc - continue
     jmp @exit_edit_form ; else exit
 @e_login:
@@ -776,7 +788,8 @@ edit_form proc
     mov si, offset buf_entry + 32
     mov cx, 23
     call get_field_input
-    cmp al, 1Bh
+    
+    cmp al, 0
     jne @e_pass
     jmp @exit_edit_form
 @e_pass:
@@ -786,7 +799,8 @@ edit_form proc
     mov si, offset buf_entry + 56
     mov cx, 23
     call get_field_input
-    cmp al, 1Bh
+    
+    cmp al, 0
     jne @e_save
     jmp @exit_edit_form
 @e_save:
@@ -794,10 +808,214 @@ edit_form proc
     push offset buf_entry
     call edit_entry
     add sp, 4
-   ; call save_file
+    
+    call save_file
 
 @exit_edit_form:
     ret
-@exit_edit_f:
-    ret
 edit_form endp
+
+search_form proc
+    ; draw window
+    call draw_add_window
+
+    mov ah, 00h     ;attr
+    mov al, ' '
+    
+    ; clear login (row 12)
+    mov di, (12 * 80 + 15) * 2
+    mov cx, 50              ; length
+@clear_login:
+    mov es:[di], ax
+    add di, 2
+    loop @clear_login
+
+    ; clear login (row 14)
+    mov di, (14 * 80 + 15) * 2
+    mov cx, 50
+@clear_pass:
+    mov es:[di], ax
+    add di, 2
+    loop @clear_pass
+
+    mov di, (8 * 80 + 30) * 2
+    mov si, offset msg_search_title
+    mov ah, 0Eh             ; yellow
+    call print_vram
+    
+    mov di, (16 * 80 + 25) * 2
+    mov si, offset msg_search_hint
+    mov ah, 08h             ; gray
+    call print_vram
+
+    ; clear buffer
+    push es
+    push ds
+    pop es              ; make ES = DS to copy
+    mov di, offset search_criteria
+    mov cx, 32
+    mov al, 0
+    rep stosb           ; fill with 0
+    pop es              ; return es on video memory
+
+    ; entering request
+    mov di, (10 * 80 + 25) * 2
+    mov dx, 10 * 256 + 25   ; (row)dh = 10, (column)dl = 25
+    mov si, offset search_criteria
+    mov cx, 31
+    call get_field_input
+    
+    cmp al, 0               ; if esc - exit
+    je @cancel_search
+
+    ; search
+    mov [is_searching], 1
+    call perform_search_logic
+    ret
+
+@cancel_search:
+    mov [is_searching], 0
+    ret
+search_form endp
+
+perform_search_logic proc
+    push es
+    push ds
+    pop es
+    mov di, offset search_matches
+    mov cx, 100
+    mov al, 0
+    rep stosb
+    pop es
+
+    mov cx, 0               ; current index
+@search_loop:
+    cmp cx, [count]
+    je @search_done
+    
+    push cx
+    ; find offset of site 
+    mov ax, cx
+    mov bl, 80
+    mul bl
+    mov si, offset entries
+    add si, ax              ; si = beginning of site name
+    
+    call check_substring    ; returns al = 1 if found
+    
+    pop cx
+    mov bx, cx
+    mov search_matches[bx], al ; save result into array with index of bx value
+    
+    inc cx
+    jmp @search_loop
+
+@search_done:
+    ret
+perform_search_logic endp
+
+; if search_criteria exists 
+check_substring proc
+    push si
+    mov di, offset search_criteria
+    cmp byte ptr [di], 0    ; if criteria is empty
+    je @no_match
+    
+@sub_loop:
+    mov al, [si]
+    mov bl, [di]
+    test bl, bl             ; end of request - success
+    jz @match_found
+    test al, al             ; end of site name - fail
+    jz @no_match
+    
+    cmp al, bl
+    je @char_match
+    inc si
+    mov di, offset search_criteria ; clear search
+    jmp @sub_loop
+
+@char_match:
+    inc si
+    inc di
+    jmp @sub_loop
+
+@match_found:
+    pop si
+    mov al, 1
+    ret
+@no_match:
+    pop si
+    mov al, 0
+    ret
+check_substring endp
+
+delete_form proc
+    ; check if entry exists
+    mov ax, [count]
+    test ax, ax
+    jz @exit_delete
+
+    ; draw window
+    mov bx, 10              ; starting row
+@draw_warn_rows:
+    mov ax, bx
+    mov cl, 160
+    mul cl
+    mov di, ax
+    add di, 20 * 2          ; offset to right
+    
+    mov cx, 40              ; width
+    mov ah, 4Fh
+    mov al, 20h
+@fill_d_msg:
+    mov es:[di], ax
+    add di, 2
+    loop @fill_d_msg
+    
+    inc bx
+    cmp bx, 15
+    jne @draw_warn_rows
+
+    ; draw text
+    mov di, (11 * 80 + 30) * 2
+    mov si, offset msg_del
+    mov ah, 4Fh             ; white on red
+    call print_vram_with_attr
+
+    mov di, (13 * 80 + 24) * 2
+    mov si, offset msg_del_hint
+    mov ah, 4Eh             ; yellow on red
+    call print_vram_with_attr
+
+    ; confirmation
+@wait_d_key:
+    mov ah, 00h
+    int 16h
+
+    cmp al, 1Bh             ; esc - cancel
+    je @exit_delete
+    cmp al, 0Dh             ; enter - confirm
+    jne @wait_d_key
+
+    push [selected_index]   ; push index of chosen row
+    call delete_entry
+    add sp, 2
+
+    mov ax, [count]         ; new number of records
+    cmp [selected_index], ax
+    jl @save_deleted      ; if we are within list - continue
+    
+    test ax, ax             ; if list is empty
+    jz @reset_index
+    dec [selected_index]    ; else move selected higher
+    jmp @save_deleted
+@reset_index:
+    mov [selected_index], 0
+
+@save_deleted:
+    call save_file          ; save changes
+
+@exit_delete:
+    ret
+delete_form endp
