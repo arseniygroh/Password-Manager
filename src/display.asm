@@ -839,10 +839,82 @@ search_form proc
 
     ; search
     mov [is_searching], 1
-    ;call perform_search_logic
+    call perform_search_logic
     ret
 
 @cancel_search:
     mov [is_searching], 0
     ret
 search_form endp
+
+perform_search_logic proc
+    push es
+    push ds
+    pop es
+    mov di, offset search_matches
+    mov cx, 100
+    mov al, 0
+    rep stosb
+    pop es
+
+    mov cx, 0               ; current index
+@search_loop:
+    cmp cx, [count]
+    je @search_done
+    
+    push cx
+    ; find offset of site 
+    mov ax, cx
+    mov bl, 80
+    mul bl
+    mov si, offset entries
+    add si, ax              ; si = beginning of site name
+    
+    call check_substring    ; returns al = 1 if found
+    
+    pop cx
+    mov bx, cx
+    mov search_matches[bx], al ; save result into array with index of bx value
+    
+    inc cx
+    jmp @search_loop
+
+@search_done:
+    ret
+perform_search_logic endp
+
+; if search_criteria exists 
+check_substring proc
+    push si
+    mov di, offset search_criteria
+    cmp byte ptr [di], 0    ; if criteria is empty
+    je @no_match
+    
+@sub_loop:
+    mov al, [si]
+    mov bl, [di]
+    test bl, bl             ; end of request - success
+    jz @match_found
+    test al, al             ; end of site name - fail
+    jz @no_match
+    
+    cmp al, bl
+    je @char_match
+    inc si
+    mov di, offset search_criteria ; clear search
+    jmp @sub_loop
+
+@char_match:
+    inc si
+    inc di
+    jmp @sub_loop
+
+@match_found:
+    pop si
+    mov al, 1
+    ret
+@no_match:
+    pop si
+    mov al, 0
+    ret
+check_substring endp

@@ -174,7 +174,8 @@ main_ui_loop:
     jne @not_add
 
 @is_add:
-    jmp call_add
+    call input_form
+    jmp main_ui_loop 
 
 @not_add:
     cmp al, 'e'
@@ -201,15 +202,16 @@ main_ui_loop:
 
     cmp al, 's'
     je @is_search
-    cmp al, 's'
+    cmp al, 'S'
     jne @not_search
 
 @is_search:
-    ;jmp call_search
+    call search_form
+    call 
     jmp main_ui_loop
+
 @not_search:
 
-    ; Перевірка 'q'
     cmp al, 'q'
     je @is_quit
     cmp al, 'Q'
@@ -258,10 +260,7 @@ do_reveal:
     
     mov[reveal_mode], 0
     jmp main_ui_loop    
-
-call_add:
-    call input_form
-    jmp main_ui_loop       
+      
 
     ;mov search_criteria[0], 'n'
     ;mov search_criteria[1], 'a'
