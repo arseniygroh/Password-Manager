@@ -22,13 +22,21 @@ magic_header db 'PWM', 1Ah
 magic_header_buffer db 4 dup(0)
 fileName db 'data.txt', 0
 fileHandle dw 0
-fileSavingErrorMsg db 'Error: cannot save data to file', 0Dh, 0Ah, '$'
-fileNotFoundErrorMsg db 'Error: file does not exit! Starting program with empty array...', 0Dh, 0Ah, '$'
+;fileSavingErrorMsg db 'Error: cannot save data to file', 0Dh, 0Ah, '$'
+;fileNotFoundErrorMsg db 'Error: file does not exit! Starting program with empty array...', 0Dh, 0Ah, '$'
+;fileNotCreatedErrorMsg db 'Error: something wrong with file creation, try again', 0Dh, 0Ah, '$'
+;fileReadingErrorMsg db 'Error: something went wrong with file reading', 0Dh, 0Ah, '$'
+;noMasterPasError db 'Error: there is no master password provided!', 0Dh, 0Ah, '$'
+;corruptedFileErrorMsg db 'Error: the file is corrupted', 0Dh, 0Ah, '$'
+;wrong_pass_msg db 'Error: Invalid password or corrupted file!', 0Dh, 0Ah, '$'
+
+fileSavingErrorMsg db 'Error: cannot save data to file', 0
+fileNotFoundErrorMsg db 'Error: file does not exit! Starting program with empty array...', 0
 fileNotCreatedErrorMsg db 'Error: something wrong with file creation, try again', 0Dh, 0Ah, '$'
-fileReadingErrorMsg db 'Error: something went wrong with file reading', 0Dh, 0Ah, '$'
-noMasterPasError db 'Error: there is no master password provided!', 0Dh, 0Ah, '$'
-corruptedFileErrorMsg db 'Error: the file is corrupted', 0Dh, 0Ah, '$'
-wrong_pass_msg db 'Error: Invalid password or corrupted file!', 0Dh, 0Ah, '$'
+fileReadingErrorMsg db 'Error: something went wrong with file reading', 0
+noMasterPasError db 'Error: there is no master password provided!', 0
+corruptedFileErrorMsg db 'Error: the file is corrupted', 0
+wrong_pass_msg db 'Error: Invalid password or corrupted file!', 0
 
 entries db (80 * 100) dup(0) ; here 80 is entry's size and 100 is a max amount
 
@@ -36,8 +44,6 @@ count dw 0
 selected_index DW 0        ; selected row
 master_pw db 24 dup(0)
 pw_len dw 0
-
-reveal_mode      DB 0 ; 0 - hidden, 1 - shown
 
 HEADER_ATTRIBUTE   EQU 1Fh  ; White on blue
 HEADER2_ATTRIBUTE  EQU 1Eh  ; Yellow on blue
@@ -95,12 +101,13 @@ SYMBOLS_IN_PASS EQU 24;
     mp_file          DB 'File: PWMGR.DAT', 0
 
     stars_hidden     DB '********', 0
-
+;reveal
+    reveal_mode      DB 0 ; 0 - hidden, 1 - shown
     msg_rev_label    DB 'REVEALED: ', 0
     msg_rev_slash    DB '  /  ', 0
     msg_rev_arrow    DB '  =>  ', 0
     msg_rev_hint     DB 'Press any key to hide password...', 0
-
+;add
     msg_add_title    DB ' [ Add New Record ] ', 0
     msg_site_lbl     DB 'Site:     ', 0
     msg_login_lbl    DB 'Login:    ', 0
@@ -108,6 +115,13 @@ SYMBOLS_IN_PASS EQU 24;
     msg_add_hint     DB '[ENTER] Save   [ESC] Cancel', 0
 
     msg_edit_title    DB ' [ Edit Record ] ', 0
+;search
+    is_searching     db 0            ; 1 if active
+    search_matches   db 100 dup(0)   ; results
+    msg_search_title db ' [ Search Site ] ', 0
+    msg_search_hint  db ' [ENTER] Search   [ESC] Clear ', 0
+    
+    SEARCH_HIGHLIGHT_ATTR equ E0h    ; black on yellow
 
     pass_buffer         DB 20 dup(0)
     temp_entry          DB 80 dup(' ')
@@ -123,29 +137,12 @@ start:
     mov es, ax
     xor ax, ax
 
-    ;push offset entry1
-    ;call add_entry
-    ;add sp, 2
-
-    ;push offset entry2
-    ;call add_entry
-    ;add sp, 2
-
-    ;push offset entry3
-    ;call add_entry
-    ;add sp, 2
-
-    ;push 1
-    ;call delete_entry
-    ;add sp, 2
     call draw_mp_window     
-    
-    
     call get_master_pw
     
     cmp al, 0
     jne @start_main_loop
-    jmp @finish_total
+    jmp @finish
 
 
 @start_main_loop:
@@ -224,8 +221,7 @@ main_ui_loop:
 @not_quit:
     cmp al, 1Bh         ; Esc -> exit
     jne @not_esc
-    jmp @finish_total
-
+    jmp @finish
 @not_esc:
     cmp ah, 48h         ; up
     je move_up
@@ -276,8 +272,7 @@ call_add:
     ;mov search_criteria_len, 6
 
     ;call search_entries
-    ;call load_file
-    jmp @finish_total
+    jmp @finish
 
     INCLUDE data.asm
     INCLUDE crypto.asm
@@ -285,9 +280,8 @@ call_add:
 
 ; === End of your code ===
 
-@finish_total:
-    call clears
 @finish:
+    call clears
     mov ah, 4Ch
     int 21h
 end start

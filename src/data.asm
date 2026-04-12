@@ -379,9 +379,12 @@ save_file proc
 
     error_noMasterPassword:
         call clears
-        mov ah, 09h
-        mov dx, offset noMasterPasError
-        int 21h
+
+        mov di, (12 * 80 + 20) * 2  ; 12 row
+        mov si, offset noMasterPasError
+        mov ah, 0Ch
+        call print_vram_with_attr
+
         mov ah, 00h
         int 16h
         pop di
@@ -403,9 +406,12 @@ save_file proc
 
     error_with_saving:
         call clears
-        mov ah, 09h
-        mov dx, offset fileSavingErrorMsg
-        int 21h
+
+        mov di, (12 * 80 + 20) * 2  ; 12 row
+        mov si, offset fileSavingErrorMsg
+        mov ah, 0Ch
+        call print_vram_with_attr
+
         mov ah, 00h
         int 16h
         pop di
@@ -431,9 +437,12 @@ load_file proc
 
     error_noMasterPass:
         call clears
-        mov ah, 09h
-        mov dx, offset noMasterPasError
-        int 21h
+
+        mov di, (12 * 80 + 20) * 2  ; 12 row
+        mov si, offset noMasterPasError
+        mov ah, 0Ch
+        call print_vram_with_attr
+
         mov ah, 00h
         int 16h
         pop di
@@ -443,7 +452,6 @@ load_file proc
         pop bx
         pop ax
         ret
-
 
     start_loading:
     mov ah, 03Dh
@@ -476,9 +484,12 @@ load_file proc
 
     error_file_opening:
         call clears
-        mov ah, 09h
-        mov dx, offset fileNotFoundErrorMsg
-        int 21h
+
+        mov di, (12 * 80 + 20) * 2  ; 12 row
+        mov si, offset fileNotFoundErrorMsg
+        mov ah, 0Ch
+        call print_vram_with_attr
+
         mov ah, 00h
         int 16h
         pop di
@@ -491,8 +502,12 @@ load_file proc
     error_file_reading:
         call clears
         mov ah, 09h
-        mov dx, offset fileReadingErrorMsg
-        int 21h
+        
+        mov di, (12 * 80 + 20) * 2  ; 12 row
+        mov si, offset fileReadingErrorMsg
+        mov ah, 0Ch
+        call print_vram_with_attr
+
         mov ah, 00h
         int 16h
         pop di
@@ -561,8 +576,12 @@ load_file proc
         pop ax
         mov [count], 0
         call clears
-        mov ah, 09h
-        mov dx, offset wrong_pass_msg
+
+        mov di, (12 * 80 + 20) * 2  ; 12 row
+        mov si, offset wrong_pass_msg
+        mov ah, 0Ch
+        call print_vram_with_attr
+
         int 21h
         mov ah, 00h
         int 16h
