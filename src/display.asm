@@ -98,6 +98,18 @@ draw_single_row PROC
 
     ; Site
     mov ah, SITE_ATTRIBUTE 
+
+    cmp [is_searching], 1
+    jne @no_search_site
+    push bx
+    mov bx, bp
+    mov al, search_matches[bx]
+    pop bx
+    cmp al, 1
+    jne @no_search_site
+    mov ah, SEARCH_HIGHLIGHT_ATTR             ; change for black on yellow
+@no_search_site:
+
     cmp bp, [selected_index]
     jne @skip_site_high
     mov ah, SELECTED_ATTR
@@ -807,6 +819,26 @@ edit_form endp
 search_form proc
     ; draw window
     call draw_add_window
+
+    mov ah, 00h     ;attr
+    mov al, ' '
+    
+    ; clear login (row 12)
+    mov di, (12 * 80 + 15) * 2
+    mov cx, 50              ; length
+@clear_login:
+    mov es:[di], ax
+    add di, 2
+    loop @clear_login
+
+    ; clear login (row 14)
+    mov di, (14 * 80 + 15) * 2
+    mov cx, 50
+@clear_pass:
+    mov es:[di], ax
+    add di, 2
+    loop @clear_pass
+
     mov di, (8 * 80 + 30) * 2
     mov si, offset msg_search_title
     mov ah, 0Eh             ; yellow

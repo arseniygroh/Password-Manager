@@ -121,7 +121,7 @@ SYMBOLS_IN_PASS EQU 24;
     msg_search_title db ' [ Search Site ] ', 0
     msg_search_hint  db ' [ENTER] Search   [ESC] Clear ', 0
     
-    SEARCH_HIGHLIGHT_ATTR equ E0h    ; black on yellow
+    SEARCH_HIGHLIGHT_ATTR equ 0EFh    ; black on yellow
 
     pass_buffer         DB 20 dup(0)
     temp_entry          DB 80 dup(' ')
@@ -207,7 +207,6 @@ main_ui_loop:
 
 @is_search:
     call search_form
-    call 
     jmp main_ui_loop
 
 @not_search:
