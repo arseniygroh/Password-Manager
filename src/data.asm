@@ -575,7 +575,7 @@ load_file proc
         jmp compare_loop
     
     end_compare_loop:
-        ; f password is correct, decrypt user data
+        ; if password is correct, decrypt user data
         call decrypt_data
         pop ax ; restore read bytes from stack
         mov cx, 80
