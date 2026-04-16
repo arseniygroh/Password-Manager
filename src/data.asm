@@ -581,8 +581,6 @@ load_file proc
         mov si, offset wrong_pass_msg
         mov ah, 0Ch
         call print_vram_with_attr
-
-        int 21h
         mov ah, 00h
         int 16h
         pop di
@@ -596,9 +594,10 @@ load_file proc
     error_corrupted_file:
         mov [count], 0
         call clears
-        mov ah, 09h
-        mov dx, offset corruptedFileErrorMsg
-        int 21h
+        mov di, (12 * 80 + 20) * 2  ; 12 row
+        mov si, offset corruptedFileErrorMsg
+        mov ah, 0Ch                
+        call print_vram_with_attr
         mov ah, 00h
         int 16h
         pop di
