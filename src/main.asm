@@ -121,8 +121,8 @@ SYMBOLS_IN_PASS EQU 24;
 
     pass_buffer         DB 20 dup(0)
     temp_entry          DB 80 dup(' ')
-    buf_entry           DB 40, 0, 40 dup(0)
-    ; 40 - max length, 0 - actual input string length, 40 dup 0 - symbols 
+    buf_entry           DB 80 dup(0)
+    
 
 .CODE
 start:
