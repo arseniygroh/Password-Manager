@@ -605,8 +605,39 @@ load_file proc
         mov si, offset wrong_pass_msg
         mov ah, 0Ch
         call print_vram_with_attr
+
+        mov di, (23 * 80 + 8) * 2
+        mov si, offset msg_set_new
+        mov ah, 07h
+        call print_vram_with_attr
+
+        mov di, (23 * 80 + 50) * 2
+        mov si, offset msg_go_back
+        mov ah, 07h
+        call print_vram_with_attr
+
+    wait_wrong_pass_input:
         mov ah, 00h
         int 16h
+
+        cmp al, 1Bh
+        je exit_program_from_load
+
+        cmp al, 0Dh
+        je setup_as_new_password
+
+        jmp wait_wrong_pass_input
+
+    setup_as_new_password:
+        call save_file 
+        jmp finish_loading_proc
+
+    exit_program_from_load:
+        call clears
+        mov ax, 4C00h
+        int 21h
+
+finish_loading_proc:
         pop di
         pop si
         pop dx

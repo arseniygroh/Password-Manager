@@ -31,6 +31,9 @@ noMasterPasError db 'Error: there is no master password provided!', 0
 corruptedFileErrorMsg db 'Error: the file is corrupted', 0
 wrong_pass_msg db 'Error: Invalid password or corrupted file!', 0
 
+msg_set_new    db '[Enter] - Set this as a new password', 0
+msg_go_back    db '[Esc] - Exit', 0
+
 entries db (80 * 100) dup(0) ; here 80 is entry's size and 100 is a max amount
 
 count dw 0 
@@ -61,6 +64,13 @@ START_ROW     EQU 2   ; Beginning of list
 FILEINFO_ROW  EQU 23  ; Reveal
 STATUS_ROW    EQU 24  ; Status
 
+Add_letter         DB 'A', 0
+Edit_letter        DB 'E', 0
+Delete_letter      DB 'D', 0
+Search_letter      DB 'S', 0
+Reveal_letter      DB 'R', 0
+Quit_letter        DB 'Q', 0
+
 SYMBOLS_IN_PASS EQU 24;
 
 ; Headers
@@ -72,9 +82,9 @@ SYMBOLS_IN_PASS EQU 24;
 ; 1 - fields
     fields       DB '  Site                          Username                Password                 '
 ; 23 - reveal
-    file_info  DB '  File: PWMGR.DAT             Record size: 80 bytes (32+24+24)                   '
+    file_info  DB '  File: DATA.TXT             Record size: 80 bytes (32+24+24)                   '
 ; 24 - status
-    status_msg   DB '  Add   Edit   Del   Search   Reveal   Quit                                      '
+    status_msg   DB '  Add   Edit   Delete   Search   Reveal   Quit                                      '
 ; 2 - 22 - list 
 ; 0-31 (Site), 32-55 (User), 56-79 (Password)
 
@@ -91,7 +101,7 @@ SYMBOLS_IN_PASS EQU 24;
     msg_exit         DB 'Press ESC to exit', 0
 
     mp_records       DB 'Records: encrypted (4-byte header PWM\x1A)', 0
-    mp_file          DB 'File: PWMGR.DAT', 0
+    mp_file          DB 'File: DATA.TXT', 0
 
     stars_hidden     DB '********', 0
 ;reveal
@@ -252,24 +262,12 @@ do_reveal:
     
     mov[reveal_mode], 0
     jmp main_ui_loop    
-      
 
-    ;mov search_criteria[0], 'n'
-    ;mov search_criteria[1], 'a'
-    ;mov search_criteria[2], 'u'
-    ;mov search_criteria[3], 'k'
-    ;mov search_criteria[4], 'm'
-    ;mov search_criteria[5], 'a'
-    ;mov search_criteria_len, 6
-
-    ;call search_entries
     jmp @finish
 
     INCLUDE data.asm
     INCLUDE crypto.asm
     INCLUDE display.asm
-
-; === End of your code ===
 
 @finish:
     call clears
