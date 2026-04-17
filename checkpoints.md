@@ -46,3 +46,9 @@ https://www.loom.com/share/f7bf7f7d569f4eeea5ab8369385b4dec
 https://www.loom.com/share/6458c976776e41d6b9008a0efcd95993 - Arsenii's video
 
 - Here I explained xor encyption/decryption procedures and procedures that handle file manipulations
+
+https://www.loom.com/share/c9ed1a326cc8456f80889105cf28df4b - Oleksandr's video
+
+- explained search form, perform search logic, check substring, delete form, search matches, input form, edit form, get field input procedures and mentioned how highlighting in draw single row procedure works
+- added hints for control panel
+- updated error processing 
