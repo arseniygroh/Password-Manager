@@ -345,6 +345,72 @@ draw_status PROC
     add di, 2
     loop @status
 
+    mov di, (STATUS_ROW * 80 + 2) * 2
+    mov si, offset Add_letter
+    mov ah, 3Eh
+    mov cx, 1
+  
+  @status_a:
+    lodsb
+    mov es:[di], ax
+    add di, 2
+    loop @status_a
+
+    mov di, (STATUS_ROW * 80 + 8) * 2
+    mov si, offset Edit_letter
+    mov ah, 3Eh
+    mov cx, 1
+
+@status_e:
+    lodsb
+    mov es:[di], ax
+    add di, 2
+    loop @status_e
+
+    mov di, (STATUS_ROW * 80 + 15) * 2
+    mov si, offset Delete_letter
+    mov ah, 3Eh
+    mov cx, 1
+
+@status_d:
+    lodsb
+    mov es:[di], ax
+    add di, 2
+    loop @status_d
+
+    mov di, (STATUS_ROW * 80 + 24) * 2
+    mov si, offset Search_letter
+    mov ah, 3Eh
+    mov cx, 1
+
+@status_s:
+    lodsb
+    mov es:[di], ax
+    add di, 2
+    loop @status_s
+
+    mov di, (STATUS_ROW * 80 + 33) * 2
+    mov si, offset Reveal_letter
+    mov ah, 3Eh
+    mov cx, 1
+
+@status_r:
+    lodsb
+    mov es:[di], ax
+    add di, 2
+    loop @status_r
+
+    mov di, (STATUS_ROW * 80 + 42) * 2
+    mov si, offset Quit_letter
+    mov ah, 3Eh
+    mov cx, 1
+
+@status_q:
+    lodsb
+    mov es:[di], ax
+    add di, 2
+    loop @status_q
+
     ret
 draw_status ENDP
 
