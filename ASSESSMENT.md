@@ -30,11 +30,11 @@
 
 - Модель: Multi Language
 - AI: 0.1% / Original: 99.9%
-- [Звіт Originality.ai](https://app.originality.ai/share/wcu54mpflbigqh6n)
+- [Звіт Originality.ai](https://app.originality.ai/share/u3jni4vkxs8amzp9)
 
 **Вердикт:** ✅ Самостійна робота
 
-_Попередня перевірка (2026-04-22): AI 0.1%, [Originality.ai](https://app.originality.ai/share/lamu6xercy9hg70f)._
+_Попередня перевірка (2026-04-23): AI 0.1%, [Originality.ai](https://app.originality.ai/share/wcu54mpflbigqh6n)._
 
 ---
 
