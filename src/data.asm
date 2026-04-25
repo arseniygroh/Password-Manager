@@ -509,9 +509,7 @@ load_file proc
         call print_vram_with_attr
         mov ah, 00h
         int 16h
-        call clears
-        mov ax, 4C00h
-        int 21h
+        jmp finish_loading_proc
     error_file_reading:
         call clears
         mov ah, 09h
