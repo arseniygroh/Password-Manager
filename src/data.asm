@@ -327,13 +327,9 @@ save_file proc
         call print_vram_with_attr
         mov ah, 00h
         int 16h
-        pop di
-        pop si
-        pop dx
-        pop cx
-        pop bx
-        pop ax
-        ret
+        call clears
+        mov ax, 4C00h
+        int 21h
     
     created_well:
     mov [fileHandle], ax ; save the returned handle for later use
@@ -416,13 +412,9 @@ save_file proc
 
         mov ah, 00h
         int 16h
-        pop di
-        pop si
-        pop dx
-        pop cx
-        pop bx
-        pop ax
-        ret
+        call clears
+        mov ax, 4C00h
+        int 21h
 
     finish_saving:
         pop di
@@ -443,13 +435,9 @@ save_file proc
 
         mov ah, 00h
         int 16h
-        pop di
-        pop si
-        pop dx
-        pop cx
-        pop bx
-        pop ax
-        ret
+        call clears
+        mov ax, 4C00h
+        int 21h
 save_file endp
 
 ; method reads encrypted data from file, validates password and decrypts data into entries array
@@ -471,13 +459,16 @@ load_file proc
         call print_vram_with_attr
         mov ah, 00h
         int 16h
-        pop di
-        pop si
-        pop dx
-        pop cx
-        pop bx
-        pop ax
-        ret
+        call clears
+        mov ax, 4C00h
+        int 21h
+        ;pop di
+        ;pop si
+        ;pop dx
+        ;pop cx
+        ;pop bx
+        ;pop ax
+        ;ret
 
     start_loading:
     ; opening file for reading
@@ -518,13 +509,9 @@ load_file proc
         call print_vram_with_attr
         mov ah, 00h
         int 16h
-        pop di
-        pop si
-        pop dx
-        pop cx
-        pop bx
-        pop ax
-        ret
+        call clears
+        mov ax, 4C00h
+        int 21h
     error_file_reading:
         call clears
         mov ah, 09h
@@ -534,13 +521,9 @@ load_file proc
         call print_vram_with_attr
         mov ah, 00h
         int 16h
-        pop di
-        pop si
-        pop dx
-        pop cx
-        pop bx
-        pop ax
-        ret
+        call clears
+        mov ax, 4C00h
+        int 21h
 
     dec_magic_header_load_file:
         cmp si, cx
@@ -655,11 +638,7 @@ finish_loading_proc:
         call print_vram_with_attr
         mov ah, 00h
         int 16h
-        pop di
-        pop si
-        pop dx
-        pop cx
-        pop bx
-        pop ax
-        ret
+        call clears
+        mov ax, 4C00h
+        int 21h
 load_file endp
