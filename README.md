@@ -35,7 +35,9 @@ Many concepts were utilized during the execution of the project:
 
 We decided to implement encryption using division and use the remainder as the index for the master password; this completely secures us from going beyond the password boundaries. Since the password can be a maximum of 24 bytes, and the array is 8000 bytes in size. We understand that the division operation requires many processor cycles, but in our opinion, it is better than allocating additional memory for an expanded password.
 
-**Password masking: hiding only by attribute vs a separate display buffer** We decided to mask passwords by displaying asterisks on the screen, meaning the normal password is saved in the array, but the user sees asterisks in front of them, which, as we mentioned, are of a fixed length. There was an option to do it simpler - just set the text color to be the same as the background color. But after consulting, we decided that this was not a very good idea because anyone could simply highlight the password with the mouse and read it.
+**Password masking: hiding only by attribute vs a separate display buffer** 
+
+We decided to mask passwords by displaying asterisks on the screen, meaning the normal password is saved in the array, but the user sees asterisks in front of them, which, as we mentioned, are of a fixed length. There was an option to do it simpler - just set the text color to be the same as the background color. But after consulting, we decided that this was not a very good idea because anyone could simply highlight the password with the mouse and read it.
 
 **Integrity check: header with a magic number vs checksum**
 
