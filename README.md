@@ -45,7 +45,7 @@ We decided to handle this point using a magic header, meaning we added a 4-byte 
 
 ## Team 
 - Arsenii Hrokh - a.hrokh@ukma.edu.ua
-- Oleksandr Zaionchkivskyi - o.zaionchkivskyi@edu.ua
+- Oleksandr Zaionchkivskyi - o.zaionchkivskyi@ukma.edu.ua
 
 ## Retrospective 
 Personally, I liked our joint work with Oleksandr; we worked hard, so we were always ahead of the tasks set in the checkpoints. The only thing I would probably redo on my end is the `search_entries` procedure since I made it not very convenient for outputting or highlighting the found entries. This procedure wrote the found elements into a completely new and, in my opinion, inappropriate `found_entries` array, for which I also allocated 8000 bytes. Oleksandr wrote the `draw_list` procedure, which worked exclusively with the `entries` array. Now, I would simply store the indices of the found objects so that they could be easily highlighted on the user's screen. (Arsenii Hrokh)
