@@ -1,77 +1,66 @@
 # *Password Manager*
- Звіт описує реалізацію утилітної програми **Password Manager** із прямим записом у відеопам'ять 0xB800 та збереженням зашифрованих даних на диск.
+This report describes the implementation of the **Password Manager** utility program, featuring direct writes to video memory `0xB800` and saving encrypted data to disk.
 
-## Опис програми
-При запуску програми користувач бачить меню, де йому потрібно ввести майстер-пароль, який буде використовуватись для шифрування даних. 
-Є певні вимоги до паролю: він не може бути порожнім та не може бути довшим за 24 символи. 
+## Program Description
+Upon starting the program, the user sees a menu where they need to enter a master password, which will be used for data encryption. 
+There are specific requirements for the password: it cannot be empty and cannot exceed 24 characters in length.
 
-## Основний функціонал:
-- Операції: користувач може додати запис, також можна видалити, відредагувати елемент. Всі ці операції працюють з масивом `entries`.
-Також є ще операція пошуку елементів для цього користувачу необхідно ввести підрядок назви сайту за яким буде здійснюватися пошук. Всі знайдені елементи будуть підсвічені на екрані.
-Після кожного додавання, видалення, редагування відбувається шифрування масиву та запис всіх елементів в файл.
-- Графічний інтерфейс: реалізований через прямий запис у відеопам'ять. Завдяки інтерфейсу користувачу не потрібно думати який індекс у елемента якого я хочу видалити чи відедагувати.
-Все що потрібно зробити це просто навестися на запис та натиснути A (add), E (edit), D (delete), S (search) і перед вами з'явиться зручне меню зі всіма необхідними полями вводу.
-- Безпека: усі дані шифруються за допомогою xor алгоритму, який побайтово шифрує кожен елемент в масиві перед тим як дані збережуться на диск
+## Core Functionality:
+- **Operations:** The user can add an entry, as well as delete or edit an item. All these operations work with the `entries` array. There is also a search operation; to use it, the user must enter a substring of the website name to search by. All found items will be highlighted on the screen. After every addition, deletion, or edit, the array is encrypted, and all elements are written to the file.
+- **Graphical Interface:** Implemented via direct writes to video memory. Thanks to the interface, the user doesn't need to figure out the index of the item they want to delete or edit. All you need to do is simply hover over the entry and press A (add), E (edit), D (delete), or S (search), and a convenient menu with all the necessary input fields will appear in front of you.
+- **Security:** All data is encrypted using an XOR algorithm, which encrypts each element in the array byte by byte before the data is saved to disk.
 
-## Використані концепції
-Під час виконання проєкту було задіяно чимало концепцій: 
-- **Регістри:** ми їх використовували для зберігання важливих проміжних даних під час обрахунків, як лічильник ітерацій для циклів, як вказівники, щоб можна було отримати значення з масиву.
-Також для зберігання адрес змінних які знаходяться в сегменті `.DATA`.
-- **Стек:** він був задіяний при кожному виклику процедур, оскільки там зберігаються всі параметри та адреса повернення.
-Також щоб не засмічувати стан регістрів, ми на початку процедур пушили їх в стек.
-- **Переривання:** використовувалися для виходу з програми, для зчитування клавіші клавіатури використовувався `int 16h`
-- **Відеопам'ять:** на цій концепції був побудований весь графічний інтерфейс. Ми використовували відеопам'ять для відображення масиву `entries` у вигляді зручного списку.
-Також, ми виводимо паролі у вигляді зірочок їхня довжина є фіксованою, щоб не можна було здогадатися по довжині. Переглянути пароль можна лише натиснувши R або r (reveal), тоді вам покажеться справжній пароль.
+## Concepts Used
+Many concepts were utilized during the execution of the project: 
+- **Registers:** We used them to store important intermediate data during calculations, as iteration counters for loops, and as pointers to retrieve values from the array. Also, for storing the addresses of variables located in the `.DATA` segment.
+- **Stack:** It was involved in every procedure call, as all parameters and the return address are stored there. Also, to avoid cluttering the state of the registers, we pushed them to the stack at the beginning of procedures.
+- **Interrupts:** Used to exit the program; `int 16h` was used to read keyboard input.
+- **Video Memory:** The entire graphical interface was built on this concept. We used video memory to display the `entries` array as a convenient list. Additionally, we output passwords as asterisks; their length is fixed so that the password cannot be guessed by its length. You can only view the actual password by pressing R or r (reveal), which will show you the real password.
 
- ## Схема організації пам'яті
-| Адреса (сегмент) | Блок даних / Опис | Типовий доступ | Призначення |
+## Memory Organization Scheme
+| Address (Segment) | Data Block / Description | Typical Access | Purpose |
 |:--- |:--- |:--- |:--- |
-| **B800h** | **Відеопам'ять (VRAM)** | **WRITE** | Прямий вивід символів та атрибутів кольору. |
-| **SS** | **Стек програми** | **READ-WRITE** | Збереження адрес повернення та контексту регістрів. |
-| **CS** | **Сегмент коду** | **READ** | Виконання інструкцій процесором. |
-| **DS** | **Стан програми** | **READ-WRITE** | Керування логікою циклів та лічильниками. |
-| **DS** | **Масив записів** (`entries`) | **READ-WRITE** | Основне сховище бази даних на 100 об'єктів. |
-| **DS** | **Майстер-пароль** | **READ-WRITE** | Зберігання ключа для XOR-перетворень. |
-| **DS** | **Статичні рядки** | **READ** | Текстові ресурси інтерфейсу. |
-| **DS** | **Буфери введення** | **READ-WRITE** | Тимчасове формування записів перед збереженням. |
-| **DS** | **Маска пошуку** | **READ-WRITE** | Прапорці для візуального підсвічування. |
+| **B800h** | **Video Memory (VRAM)** | **WRITE** | Direct output of characters and color attributes. |
+| **SS** | **Program Stack** | **READ-WRITE** | Saving return addresses and register context. |
+| **CS** | **Code Segment** | **READ** | Execution of instructions by the processor. |
+| **DS** | **Program State** | **READ-WRITE** | Managing loop logic and counters. |
+| **DS** | **Entries Array** (`entries`) | **READ-WRITE** | Main database storage for 100 objects. |
+| **DS** | **Master Password** | **READ-WRITE** | Storing the key for XOR transformations. |
+| **DS** | **Static Strings** | **READ** | Text resources for the interface. |
+| **DS** | **Input Buffers** | **READ-WRITE** | Temporary formation of records before saving. |
+| **DS** | **Search Mask** | **READ-WRITE** | Flags for visual highlighting. |
 
-## Аналіз «підхід A проти підходу B»
-**XOR з циклічним ключем проти XOR з повторюваним блоком ключа фіксованої довжини**
+## Analysis "Approach A vs Approach B"
+**XOR with a cyclic key vs XOR with a repeating fixed-length key block**
 
-Ми вирішили реалізувати шифрування через ділення та використовувати остачу як індекс для майстер-пароля, це повністю вбезпезпечує нас від виходу за межі паролю. Оскільки пароль максимум може бути 24 байти,
-а масив розміром в 8000 байтів. Ми розуміємо що операція ділення вона потребує багато тактів процесора, але на нашу думку це ліпше ніж виділяти додаткову пам'ять на розширюваний пароль.
+We decided to implement encryption using division and use the remainder as the index for the master password; this completely secures us from going beyond the password boundaries. Since the password can be a maximum of 24 bytes, and the array is 8000 bytes in size. We understand that the division operation requires many processor cycles, but in our opinion, it is better than allocating additional memory for an expanded password.
 
-**Маскування пароля: приховування лише атрибутом проти окремий буфер відображення** 
+**Password masking: hiding only by attribute vs a separate display buffer** We decided to mask passwords by displaying asterisks on the screen, meaning the normal password is saved in the array, but the user sees asterisks in front of them, which, as we mentioned, are of a fixed length. There was an option to do it simpler - just set the text color to be the same as the background color. But after consulting, we decided that this was not a very good idea because anyone could simply highlight the password with the mouse and read it.
 
-Маскування паролів ми вирішили робити через виведення зірочок на екран, тобто в масив зберігається нормальний пароль, а користувач бачить перед собою зірочки, які як ми вже казали фіксованої довжини.
-Був варіант зробити простіше - просто прописати колір тексту таким самим, як колір фону. Але порадившись ми вирішили, що це не дуже хороша ідея оскільки будь-хто може просто мишкою виділити пароль і прочитати його.
+**Integrity check: header with a magic number vs checksum**
 
-**Перевірка цілісності: заголовок з магічним числом проти контрольна сума**
+We decided to handle this point using a magic header, meaning we added a 4-byte string, in our case `PWM\x1A`, to the beginning of the file. When the `load_file` procedure is called, we read and decrypt these 4 bytes; if they match the header, then the password is correct, and we continue loading from the file. If not, we throw an error to the user. Why did we choose this approach and not a checksum? It takes longer because we would need to run through the entire file completely and add the bytes; moreover, it is not very reliable with half-empty arrays.
 
-Цей пункт ми вирішили робити через магічний заголовок, тобто ми додали 4-байтний рядок в нас це `PWM\x1A` на початок файлу. Коли викликається процедура `load_file` ми зчитуємо і розшифровуємо ці 4 байти, якщо вони збігаються з заголовком, то пароль правильний і ми продовжуємо завантаження з файлу. Якщо ні, то ми кидаємо помилку користувачу. 
-Чому ми саме обрали цей підхід, а не контрольну суму? Це довше, оскільки нам треба повністю пробігтися по файлу і додавати байти, до того ж вона не дуже надійна при напів порожніх масивах.
+## Team 
+- Arsenii Hrokh - a.hrokh@ukma.edu.ua
+- Oleksandr Zaionchkivskyi - o.zaionchkivskyi@edu.ua
 
-## Команда 
-- Грох Арсеній - a.hrokh@ukma.edu.ua
-- Зайончківський Олександр - o.zaionchkivskyi@edu.ua
+## Retrospective 
+Personally, I liked our joint work with Oleksandr; we worked hard, so we were always ahead of the tasks set in the checkpoints. The only thing I would probably redo on my end is the `search_entries` procedure since I made it not very convenient for outputting or highlighting the found entries. This procedure wrote the found elements into a completely new and, in my opinion, inappropriate `found_entries` array, for which I also allocated 8000 bytes. Oleksandr wrote the `draw_list` procedure, which worked exclusively with the `entries` array. Now, I would simply store the indices of the found objects so that they could be easily highlighted on the user's screen. (Arsenii Hrokh)
 
-## Ретроперспектива 
-Особисто мені подобалася наша спільна робота з Олександром, ми завзято працювали, тому завжди були попереду поставлених задач в чекпоінтах. Єдине що я мабуть б переробив зі свого боку це процедуру `search_entries` оскільки я її зробив не дуже зручною для виведення або підсвічування знайдених записів. Ця процедура записувала знайдені елементи в абсолютно новий і як на мою думку не доречний масив `found_entries` під який я також виділив 8000 байтів. Олександр написав процедуру `draw_list`, яка працювала виключно з масивом `entries`. Зараз я б просто зберігав індкси знайдених об'єктів, щоб їх можна було легко підсвітити на екрані користувача. (Грох Арсеній)
+I was also pleased to collaborate with Arsenii on this project; however, from my point of view, some points could be improved: 
 
-Мені теж було приємно співпрацювати з Арсенієм над цим проєктом, однак з моєї точки зору можна було б покращити ще деякі моменти: 
+Use more constants. Currently, in many places, especially when outputting strings, we use "magic numbers". This makes checking and debugging difficult, as you have to look for the corresponding string in a large amount of code.   
 
-Використовувати більше констант. Зараз багато де, особливо при виведенні рядків, використовуємо "магічні числа". Це ускладнює перевірку та виправлення, оскільки треба шукати відповідний рядок у великій кількості коду.   
+Implement dynamic memory management. This program has clearly defined sizes for arrays - 100 entries. It would be a good idea not to strictly limit the user and not use extra memory when it is not needed.
 
-Реалізувати динамічне керування пам'яттю. Ця програма має чітко визначені розміри для масивів - 100 записів. Гарна ідея була б не жорстко обмежувати користувача та не використовувати зайву пам'ять коли це не треба.
+Make error handling more flexible. Currently, when most errors occur, the program displays a message and stops. It would be better to implement options for retries or taking a step back.
 
-Зробити більш гнучку обробку помилок. Зараз при виникненні більшості помилок програма виводить повідомлення і зупиняється. Краще реалізувати варіанти повоторних спроб або повернення на крок назад.
+Add procedures for specific tasks. In our version, there is code duplication in some procedures, which could have been avoided by creating special "utilities". For example, for the input and edit forms. (Oleksandr Zaionchkivskyi)
 
-Додати процедури для певних задач. У нашій версії є дублювання коду у деяких процедурах, яке можна було б уникнути створивши спеціальні "утиліти". Наприклад для input та edit form. (Зайончківський Олександр)
+## Role Description
+- Student Arsenii Hrokh was responsible for the master password input procedures, XOR encryption/decryption, saving the file with a header, and managing the entries array.
+- Student Oleksandr Zaionchkivskyi implemented the authentication screen, displaying the main list, visual password revealing, input forms, keyboard navigation, and command dispatching.
 
-## Опис ролей
-- Студент Грох Арсеній відповідальний за процедури введення майстер-пароля, XOR-шифрування/дешифрування, збереження файлу з заголовком, керування масивом записів.
-- Студент Зайончківський Олександр реалізував екран аутентифікації, відображення основного списку,  візуальне розкриття паролів, форми для введення, навігацію клавіатурою та диспетчеризацію команд.
-
-Інтеграція коду пройшла відносно непогано, оскільки ми почали її раніше ніж це було прописано в чекпоінтах. Ми зіткуниля з деякими проблемами, наприклад, якщо виникала якась проблема під час зчитування або запису в файл, то користувач не бачив цієї помилки, бо воно ховалася під графічним інтерфейсом, тому ми перед виведенням помилки очищали екран, щоб користувач міг ознайомитись. Також була ще одна проблема з файлами - програма просто зависала під час збереження/зчитування з файлу. Оскільки, в алгоритмі xor-шифрування була помилка, що результат від ділення просто не вміщався в 8-бітний регістр. 
+Code integration went relatively well since we started it earlier than prescribed in the checkpoints. We encountered some problems; for example, if an issue arose during reading from or writing to the file, the user didn't see this error because it was hidden under the graphical interface. Therefore, before outputting an error, we cleared the screen so the user could read it. There was also another problem with the files - the program simply froze during saving/reading from the file. This was because there was an error in the XOR encryption algorithm where the remainder from the division simply didn't fit into an 8-bit register. 
 
